@@ -184,7 +184,7 @@ const productFeeConfigs = [
         min_term: null,
         max_term: null,
         calculation_type: 'FIXED_AMOUNT',
-        value: 10.0,
+        value: 15.0,
         is_active: true
     }
 ];
