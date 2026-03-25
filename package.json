@@ -1,0 +1,19 @@
+{
+  "name": "loan-calculator-backend",
+  "version": "1.0.0",
+  "description": "Backend para calculadora de préstamos con configuración flexible",
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "nodemon src/app.js"
+  },
+  "keywords": ["fintech", "loans", "calculator"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.18.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}

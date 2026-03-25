@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Préstamos</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <h1>💰 Calculadora de Préstamos</h1>
+            <div class="nav-links">
+                <a href="#" class="nav-link active" data-page="calculator">Calculadora</a>
+                <a href="#" class="nav-link" data-page="config">Configuración</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- PÁGINA: CALCULADORA -->
+    <div id="calculator-page" class="page active">
+        <div class="container">
+            <div class="calculator-grid">
+                <!-- Panel Izquierdo: Formulario -->
+                <div class="calculator-form">
+                    <h2>Simula tu Préstamo</h2>
+                    
+                    <div class="form-group">
+                        <label>Producto</label>
+                        <select id="product-select" class="form-control">
+                            <option value="">Cargando productos...</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Monto a solicitar</label>
+                        <select id="amount-select" class="form-control" disabled>
+                            <option value="">Selecciona un producto primero</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Plazo de pago</label>
+                        <select id="term-select" class="form-control" disabled>
+                            <option value="">Selecciona un producto primero</option>
+                        </select>
+                    </div>
+
+                    <button id="calculate-btn" class="btn btn-primary" disabled>
+                        Calcular Préstamo
+                    </button>
+
+                    <div id="error-message" class="error-message" style="display: none;"></div>
+                </div>
+
+                <!-- Panel Derecho: Resultados -->
+                <div class="calculator-results">
+                    <div id="results-placeholder" class="results-placeholder">
+                        <div class="placeholder-icon">📊</div>
+                        <p>Selecciona un producto, monto y plazo para ver los resultados</p>
+                    </div>
+
+                    <div id="results-content" style="display: none;">
+                        <h2>Resumen de tu Préstamo</h2>
+                        
+                        <div class="result-card highlight">
+                            <div class="result-label">Monto Solicitado</div>
+                            <div class="result-value" id="result-principal">$0</div>
+                        </div>
+
+                        <div class="result-card highlight">
+                            <div class="result-label">Total a Pagar</div>
+                            <div class="result-value large" id="result-total">$0</div>
+                        </div>
+
+                        <div class="result-card">
+                            <div class="result-label">Plazo</div>
+                            <div class="result-value" id="result-term">0 días</div>
+                        </div>
+
+                        <div class="result-card">
+                            <div class="result-label">Fecha de Pago</div>
+                            <div class="result-value" id="result-date">-</div>
+                        </div>
+
+                        <h3>Desglose de Costos</h3>
+                        <div id="fees-breakdown"></div>
+
+                        <div class="summary-table">
+                            <div class="summary-row">
+                                <span>Subtotal Fees</span>
+                                <span id="summary-fees-net">$0</span>
+                            </div>
+                            <div class="summary-row">
+                                <span>IVA (18%)</span>
+                                <span id="summary-vat">$0</span>
+                            </div>
+                            <div class="summary-row total">
+                                <span>Total a Pagar</span>
+                                <span id="summary-total">$0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PÁGINA: CONFIGURACIÓN -->
+    <div id="config-page" class="page">
+        <div class="container">
+            <h2>Configuración del Sistema</h2>
+            
+            <div class="config-tabs">
+                <button class="tab-btn active" data-tab="products">Productos</button>
+                <button class="tab-btn" data-tab="amounts">Montos</button>
+                <button class="tab-btn" data-tab="terms">Plazos</button>
+                <button class="tab-btn" data-tab="fees">Fees</button>
+                <button class="tab-btn" data-tab="configs">Configuración de Precios</button>
+            </div>
+
+            <!-- Tab: Productos -->
+            <div id="tab-products" class="tab-content active">
+                <div class="config-header">
+                    <h3>Productos Disponibles</h3>
+                    <button class="btn btn-small" onclick="loadProducts()">🔄 Recargar</button>
+                </div>
+                <div id="products-table" class="data-table"></div>
+            </div>
+
+            <!-- Tab: Montos -->
+            <div id="tab-amounts" class="tab-content">
+                <div class="config-header">
+                    <h3>Montos Configurados</h3>
+                    <select id="amounts-product-filter" class="form-control" style="max-width: 300px;">
+                        <option value="">Todos los productos</option>
+                    </select>
+                </div>
+                <div id="amounts-table" class="data-table"></div>
+            </div>
+
+            <!-- Tab: Plazos -->
+            <div id="tab-terms" class="tab-content">
+                <div class="config-header">
+                    <h3>Plazos Configurados</h3>
+                    <select id="terms-product-filter" class="form-control" style="max-width: 300px;">
+                        <option value="">Todos los productos</option>
+                    </select>
+                </div>
+                <div id="terms-table" class="data-table"></div>
+            </div>
+
+            <!-- Tab: Fees -->
+            <div id="tab-fees" class="tab-content">
+                <div class="config-header">
+                    <h3>Catálogo de Fees</h3>
+                </div>
+                <div id="fees-table" class="data-table"></div>
+            </div>
+
+            <!-- Tab: Configuración de Precios -->
+            <div id="tab-configs" class="tab-content">
+                <div class="config-header">
+                    <h3>Configuración de Precios</h3>
+                    <select id="configs-product-filter" class="form-control" style="max-width: 300px;">
+                        <option value="">Todos los productos</option>
+                    </select>
+                </div>
+                <div id="configs-table" class="data-table"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

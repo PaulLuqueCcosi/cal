@@ -1,0 +1,96 @@
+### Health Check
+GET http://localhost:3000/health
+
+### Listar productos activos
+GET http://localhost:3000/api/products
+
+### Ver producto específico
+GET http://localhost:3000/api/products/prod-001
+
+### Ver opciones disponibles (montos y plazos) - Préstamo Personal
+GET http://localhost:3000/api/products/prod-001/options
+
+### Ver opciones disponibles - Adelanto de Nómina
+GET http://localhost:3000/api/products/prod-002/options
+
+### ========== SIMULACIONES ==========
+
+### Simular: Préstamo Personal - Monto pequeño, plazo corto
+POST http://localhost:3000/api/simulate
+Content-Type: application/json
+
+{
+  "product_id": "prod-001",
+  "amount": 500,
+  "term": 10
+}
+
+### Simular: Préstamo Personal - Monto mediano, plazo largo
+POST http://localhost:3000/api/simulate
+Content-Type: application/json
+
+{
+  "product_id": "prod-001",
+  "amount": 2500,
+  "term": 30
+}
+
+### Simular: Préstamo Personal - Monto grande (incluye notaría y seguro)
+POST http://localhost:3000/api/simulate
+Content-Type: application/json
+
+{
+  "product_id": "prod-001",
+  "amount": 10000,
+  "term": 60
+}
+
+### Simular: Adelanto de Nómina
+POST http://localhost:3000/api/simulate
+Content-Type: application/json
+
+{
+  "product_id": "prod-002",
+  "amount": 300,
+  "term": 15
+}
+
+### ========== CASOS DE ERROR ==========
+
+### Error: Producto no existe
+POST http://localhost:3000/api/simulate
+Content-Type: application/json
+
+{
+  "product_id": "prod-999",
+  "amount": 1000,
+  "term": 15
+}
+
+### Error: Monto no disponible
+POST http://localhost:3000/api/simulate
+Content-Type: application/json
+
+{
+  "product_id": "prod-001",
+  "amount": 1234,
+  "term": 15
+}
+
+### Error: Plazo no disponible
+POST http://localhost:3000/api/simulate
+Content-Type: application/json
+
+{
+  "product_id": "prod-001",
+  "amount": 1000,
+  "term": 45
+}
+
+### Error: Faltan datos
+POST http://localhost:3000/api/simulate
+Content-Type: application/json
+
+{
+  "amount": 1000
+}
