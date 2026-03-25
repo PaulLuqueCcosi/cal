@@ -4,7 +4,7 @@ const LoanCalculator = require('../services/LoanCalculator');
 
 // POST /api/simulate - Simular préstamo
 router.post('/', (req, res) => {
-    const { product_id, amount, term } = req.body;
+    const { product_id, amount, term, is_first_loan } = req.body;
 
     try {
         // Validar datos obligatorios
@@ -27,8 +27,9 @@ router.post('/', (req, res) => {
             });
         }
 
-        // Calcular préstamo
-        const result = LoanCalculator.calculate(product_id, amount, term);
+        // Calcular préstamo (is_first_loan es opcional, por defecto false)
+        const isFirstLoan = is_first_loan === true;
+        const result = LoanCalculator.calculate(product_id, amount, term, isFirstLoan);
         res.json(result);
         
     } catch (error) {

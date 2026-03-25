@@ -46,6 +46,16 @@
                         </select>
                     </div>
 
+                    <div class="form-group">
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                            <input type="checkbox" id="first-loan-check" style="width: 18px; height: 18px; cursor: pointer;">
+                            <span>¿Es tu primer préstamo?</span>
+                        </label>
+                        <small style="color: #999; display: block; margin-top: 5px;">
+                            Marca esta opción si es la primera vez que solicitas un préstamo con nosotros
+                        </small>
+                    </div>
+
                     <button id="calculate-btn" class="btn btn-primary" disabled>
                         Calcular Préstamo
                     </button>
@@ -87,18 +97,7 @@
                         <div id="fees-breakdown"></div>
 
                         <div class="summary-table">
-                            <div class="summary-row">
-                                <span>Subtotal Fees</span>
-                                <span id="summary-fees-net">$0</span>
-                            </div>
-                            <div class="summary-row">
-                                <span>IVA (18%)</span>
-                                <span id="summary-vat">$0</span>
-                            </div>
-                            <div class="summary-row total">
-                                <span>Total a Pagar</span>
-                                <span id="summary-total">$0</span>
-                            </div>
+                            <!-- Se llenará dinámicamente con JavaScript -->
                         </div>
                     </div>
                 </div>
@@ -117,6 +116,8 @@
                 <button class="tab-btn" data-tab="terms">Plazos</button>
                 <button class="tab-btn" data-tab="fees">Fees</button>
                 <button class="tab-btn" data-tab="configs">Configuración de Precios</button>
+                <button class="tab-btn" data-tab="discounts">Descuentos</button>
+                <button class="tab-btn" data-tab="discount-configs">Configuración de Descuentos</button>
             </div>
 
             <!-- Tab: Productos -->
@@ -173,6 +174,31 @@
                     </div>
                 </div>
                 <div id="configs-table" class="data-table"></div>
+            </div>
+
+            <!-- Tab: Descuentos -->
+            <div id="tab-discounts" class="tab-content">
+                <div class="config-header">
+                    <h3>Catálogo de Descuentos</h3>
+                </div>
+                <div id="discounts-table" class="data-table"></div>
+            </div>
+
+            <!-- Tab: Configuración de Descuentos -->
+            <div id="tab-discount-configs" class="tab-content">
+                <div class="config-header">
+                    <h3>Configuración de Descuentos</h3>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <select id="discount-configs-product-filter" class="form-control" style="max-width: 200px;">
+                            <option value="">Todos los productos</option>
+                        </select>
+                        <select id="discount-configs-discount-filter" class="form-control" style="max-width: 200px;">
+                            <option value="">Todos los descuentos</option>
+                        </select>
+                        <button class="btn btn-small" onclick="loadDiscountConfigsTable()">🔄 Recargar</button>
+                    </div>
+                </div>
+                <div id="discount-configs-table" class="data-table"></div>
             </div>
         </div>
     </div>

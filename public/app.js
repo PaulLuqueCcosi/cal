@@ -119,6 +119,7 @@ document.getElementById('calculate-btn').addEventListener('click', async () => {
     const productId = document.getElementById('product-select').value;
     const amount = parseFloat(document.getElementById('amount-select').value);
     const term = parseInt(document.getElementById('term-select').value);
+    const isFirstLoan = document.getElementById('first-loan-check').checked;
     
     try {
         const response = await fetch(`${API_URL}/simulate`, {
@@ -127,7 +128,8 @@ document.getElementById('calculate-btn').addEventListener('click', async () => {
             body: JSON.stringify({
                 product_id: productId,
                 amount: amount,
-                term: term
+                term: term,
+                is_first_loan: isFirstLoan
             })
         });
         
@@ -174,15 +176,31 @@ function displayResults(result) {
             </div>
             <div class="fee-details">
                 <div class="fee-detail">
-                    <span>Neto:</span>
-                    <strong>${formatCurrency(fee.net)}</strong>
+                    <span>Monto original:</span>
+                    <strong>${formatCurrency(fee.original_amount)}</strong>
                 </div>
+                ${fee.discount_amount > 0 ? `
+                    <div class="fee-detail" style="color: #10b981;">
+                        <span>Descuento aplicado:</span>
+                        <strong>-${formatCurrency(fee.discount_amount)}</strong>
+                    </div>
+                    <div class="fee-detail">
+                        <span>Después de descuento:</span>
+                        <strong>${formatCurrency(fee.final_amount)}</strong>
+                    </div>
+                ` : ''}
+                ${fee.is_taxable ? `
+                    <div class="fee-detail">
+                        <span>IVA (18%):</span>
+                        <strong>${formatCurrency(fee.vat)}</strong>
+                    </div>
+                ` : `
+                    <div class="fee-detail" style="color: #999;">
+                        <span>Sin IVA</span>
+                    </div>
+                `}
                 <div class="fee-detail">
-                    <span>IVA:</span>
-                    <strong>${formatCurrency(fee.vat)}</strong>
-                </div>
-                <div class="fee-detail">
-                    <span>Tipo:</span>
+                    <span>Configuración:</span>
                     <strong>${fee.config.calculation_type === 'PERCENTAGE' ? fee.config.value + '%' : formatCurrency(fee.config.value)}</strong>
                 </div>
             </div>
@@ -190,10 +208,67 @@ function displayResults(result) {
         feesContainer.appendChild(feeItem);
     });
     
+    // Desglose de descuentos (si hay)
+    if (result.discounts && Object.keys(result.discounts).length > 0) {
+        const discountsTitle = document.createElement('h3');
+        discountsTitle.textContent = 'Descuentos Aplicados';
+        discountsTitle.style.marginTop = '20px';
+        feesContainer.appendChild(discountsTitle);
+        
+        Object.entries(result.discounts).forEach(([code, discount]) => {
+            const discountItem = document.createElement('div');
+            discountItem.className = 'fee-item';
+            discountItem.style.borderLeft = '4px solid #10b981';
+            discountItem.innerHTML = `
+                <div class="fee-header">
+                    <div>
+                        <span class="fee-name">${discount.name}</span>
+                        <span class="fee-badge" style="background: #10b981;">${discount.type}</span>
+                        ${discount.config.is_first_loan_only ? '<span class="fee-badge" style="background: #f59e0b;">Primer Préstamo</span>' : ''}
+                    </div>
+                    <div class="fee-total" style="color: #10b981;">-${formatCurrency(discount.amount)}</div>
+                </div>
+                <div class="fee-details">
+                    <div class="fee-detail">
+                        <span>Aplicado sobre:</span>
+                        <strong>Total de Intereses (${discount.config.calculation_type === 'PERCENTAGE' ? discount.config.value + '%' : formatCurrency(discount.config.value)})</strong>
+                    </div>
+                    <div class="fee-detail" style="color: #10b981; font-size: 12px;">
+                        <span>💡 El IVA se calcula después del descuento</span>
+                    </div>
+                </div>
+            `;
+            feesContainer.appendChild(discountItem);
+        });
+    }
+    
     // Resumen
-    document.getElementById('summary-fees-net').textContent = formatCurrency(result.summary.total_fees_net);
-    document.getElementById('summary-vat').textContent = formatCurrency(result.summary.total_vat);
-    document.getElementById('summary-total').textContent = formatCurrency(result.summary.total_to_pay);
+    const summaryHTML = `
+        <div class="summary-row">
+            <span>Subtotal Fees (Original)</span>
+            <span>${formatCurrency(result.summary.total_fees_original)}</span>
+        </div>
+        ${result.summary.total_discounts > 0 ? `
+            <div class="summary-row" style="color: #10b981; font-weight: 600;">
+                <span>Descuentos sobre Fees</span>
+                <span>-${formatCurrency(result.summary.total_discounts)}</span>
+            </div>
+            <div class="summary-row">
+                <span>Fees después de descuento</span>
+                <span>${formatCurrency(result.summary.total_fees_after_discount)}</span>
+            </div>
+        ` : ''}
+        <div class="summary-row">
+            <span>IVA (18% sobre fees finales)</span>
+            <span>${formatCurrency(result.summary.total_vat)}</span>
+        </div>
+        <div class="summary-row total">
+            <span>Total a Pagar</span>
+            <span>${formatCurrency(result.summary.total_to_pay)}</span>
+        </div>
+    `;
+    
+    document.querySelector('.summary-table').innerHTML = summaryHTML;
 }
 
 // ============================================
@@ -222,22 +297,27 @@ async function loadConfigData() {
     await loadTermsTable();
     await loadFeesTable();
     await loadConfigsTable();
+    await loadDiscountsTable();
+    await loadDiscountConfigsTable();
     
     // Llenar filtro de productos
     const productFilters = [
         document.getElementById('amounts-product-filter'),
         document.getElementById('terms-product-filter'),
-        document.getElementById('configs-product-filter')
+        document.getElementById('configs-product-filter'),
+        document.getElementById('discount-configs-product-filter')
     ];
     
     productFilters.forEach(filter => {
-        filter.innerHTML = '<option value="">Todos los productos</option>';
-        products.forEach(p => {
-            const option = document.createElement('option');
-            option.value = p.id;
-            option.textContent = p.name;
-            filter.appendChild(option);
-        });
+        if (filter) {
+            filter.innerHTML = '<option value="">Todos los productos</option>';
+            products.forEach(p => {
+                const option = document.createElement('option');
+                option.value = p.id;
+                option.textContent = p.name;
+                filter.appendChild(option);
+            });
+        }
     });
     
     // Llenar filtro de fees
@@ -255,6 +335,23 @@ async function loadConfigData() {
         });
     } catch (error) {
         console.error('Error al cargar fees para filtro:', error);
+    }
+    
+    // Llenar filtro de descuentos
+    const discountFilter = document.getElementById('discount-configs-discount-filter');
+    try {
+        const response = await fetch(`${API_URL}/config/discounts`);
+        const discounts = await response.json();
+        
+        discountFilter.innerHTML = '<option value="">Todos los descuentos</option>';
+        discounts.forEach(d => {
+            const option = document.createElement('option');
+            option.value = d.code;
+            option.textContent = d.name;
+            discountFilter.appendChild(option);
+        });
+    } catch (error) {
+        console.error('Error al cargar descuentos para filtro:', error);
     }
     
     // Agregar event listeners para los filtros principales
@@ -278,6 +375,20 @@ async function loadConfigData() {
         configFilters.amount = '';
         configFilters.term = '';
         loadConfigsTable();
+    });
+    
+    document.getElementById('discount-configs-product-filter').addEventListener('change', (e) => {
+        discountConfigFilters.product_id = e.target.value;
+        discountConfigFilters.amount = '';
+        discountConfigFilters.term = '';
+        loadDiscountConfigsTable();
+    });
+    
+    document.getElementById('discount-configs-discount-filter').addEventListener('change', (e) => {
+        discountConfigFilters.discount_code = e.target.value;
+        discountConfigFilters.amount = '';
+        discountConfigFilters.term = '';
+        loadDiscountConfigsTable();
     });
 }
 
@@ -445,6 +556,13 @@ async function loadFeesTable() {
 let configFilters = {
     product_id: '',
     fee_code: '',
+    amount: '',
+    term: ''
+};
+
+let discountConfigFilters = {
+    product_id: '',
+    discount_code: '',
     amount: '',
     term: ''
 };
@@ -621,3 +739,176 @@ function hideError() {
 document.addEventListener('DOMContentLoaded', () => {
     loadProducts();
 });
+
+
+// Tabla de descuentos
+async function loadDiscountsTable() {
+    try {
+        const response = await fetch(`${API_URL}/config/discounts`);
+        const data = await response.json();
+        
+        const table = `
+            <table>
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Nombre</th>
+                        <th>Tipo</th>
+                        <th>Descripción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${data.map(d => `
+                        <tr>
+                            <td><code>${d.code}</code></td>
+                            <td><strong>${d.name}</strong></td>
+                            <td><span class="fee-badge" style="background: #10b981;">${d.type}</span></td>
+                            <td>${d.description || '-'}</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        `;
+        
+        document.getElementById('discounts-table').innerHTML = table;
+    } catch (error) {
+        document.getElementById('discounts-table').innerHTML = '<p class="error-message">Error al cargar descuentos</p>';
+    }
+}
+
+// Tabla de configuraciones de descuentos con filtros múltiples
+async function loadDiscountConfigsTable() {
+    try {
+        // Construir URL con filtros
+        const params = new URLSearchParams();
+        if (discountConfigFilters.product_id) params.append('product_id', discountConfigFilters.product_id);
+        
+        const url = `${API_URL}/config/discount-configs${params.toString() ? '?' + params.toString() : ''}`;
+        const response = await fetch(url);
+        let data = await response.json();
+        
+        // Aplicar filtros del lado del cliente
+        if (discountConfigFilters.discount_code) {
+            data = data.filter(c => c.discount_code === discountConfigFilters.discount_code);
+        }
+        
+        if (discountConfigFilters.amount) {
+            data = data.filter(c => 
+                c.amounts.includes(discountConfigFilters.amount) || 
+                (c.amounts.length === 1 && c.amounts[0] === 'Todos')
+            );
+        }
+        
+        if (discountConfigFilters.term) {
+            data = data.filter(c => 
+                c.terms.includes(discountConfigFilters.term) || 
+                (c.terms.length === 1 && c.terms[0] === 'Todos')
+            );
+        }
+        
+        if (data.length === 0) {
+            document.getElementById('discount-configs-table').innerHTML = '<p style="padding: 20px; text-align: center; color: #999;">No hay configuraciones de descuentos que coincidan con los filtros</p>';
+            return;
+        }
+        
+        // Obtener valores únicos para los filtros de columna
+        const uniqueAmounts = new Set();
+        const uniqueTerms = new Set();
+        
+        data.forEach(c => {
+            c.amounts.forEach(a => {
+                if (a !== 'Todos') uniqueAmounts.add(a);
+            });
+            c.terms.forEach(t => {
+                if (t !== 'Todos') uniqueTerms.add(t);
+            });
+        });
+        
+        const table = `
+            <div style="margin-bottom: 15px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <label style="font-weight: 600; color: #555;">Filtrar por:</label>
+                <select id="filter-discount-amount" class="form-control" style="max-width: 150px;">
+                    <option value="">Todos los montos</option>
+                    ${Array.from(uniqueAmounts).sort((a, b) => {
+                        const numA = parseFloat(a.replace(/[^0-9.]/g, ''));
+                        const numB = parseFloat(b.replace(/[^0-9.]/g, ''));
+                        return numA - numB;
+                    }).map(a => `<option value="${a}" ${discountConfigFilters.amount === a ? 'selected' : ''}>${a}</option>`).join('')}
+                </select>
+                <select id="filter-discount-term" class="form-control" style="max-width: 150px;">
+                    <option value="">Todos los plazos</option>
+                    ${Array.from(uniqueTerms).map(t => `<option value="${t}" ${discountConfigFilters.term === t ? 'selected' : ''}>${t}</option>`).join('')}
+                </select>
+                ${(discountConfigFilters.amount || discountConfigFilters.term) ? 
+                    '<button class="btn btn-small" onclick="clearDiscountColumnFilters()">✖ Limpiar filtros</button>' : 
+                    ''}
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th>Descuento</th>
+                        <th>Montos</th>
+                        <th>Plazos</th>
+                        <th>Tipo</th>
+                        <th>Valor</th>
+                        <th>Primer Préstamo</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${data.map(c => `
+                        <tr>
+                            <td>${c.product_name}</td>
+                            <td><strong>${c.discount_name}</strong></td>
+                            <td style="max-width: 200px; font-size: 13px;">
+                                ${c.amounts.length === 1 && c.amounts[0] === 'Todos' 
+                                    ? '<span style="color: #667eea;">✨ Todos</span>' 
+                                    : c.amounts.join(', ')}
+                            </td>
+                            <td style="max-width: 200px; font-size: 13px;">
+                                ${c.terms.length === 1 && c.terms[0] === 'Todos' 
+                                    ? '<span style="color: #667eea;">✨ Todos</span>' 
+                                    : c.terms.join(', ')}
+                            </td>
+                            <td><span class="badge ${c.calculation_type === 'PERCENTAGE' ? 'percentage' : 'fixed'}">${c.calculation_type === 'PERCENTAGE' ? '%' : '$'}</span></td>
+                            <td><strong style="color: #10b981;">${c.calculation_type === 'PERCENTAGE' ? c.value + '%' : formatCurrency(c.value)}</strong></td>
+                            <td>${c.is_first_loan_only ? '<span class="badge" style="background: #f59e0b;">Solo Primer Préstamo</span>' : '-'}</td>
+                            <td><span class="badge ${c.is_active ? 'active' : 'inactive'}">${c.is_active ? 'Activo' : 'Inactivo'}</span></td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        `;
+        
+        document.getElementById('discount-configs-table').innerHTML = table;
+        
+        // Agregar event listeners a los filtros de columna
+        const amountFilter = document.getElementById('filter-discount-amount');
+        const termFilter = document.getElementById('filter-discount-term');
+        
+        if (amountFilter) {
+            amountFilter.addEventListener('change', (e) => {
+                discountConfigFilters.amount = e.target.value;
+                loadDiscountConfigsTable();
+            });
+        }
+        
+        if (termFilter) {
+            termFilter.addEventListener('change', (e) => {
+                discountConfigFilters.term = e.target.value;
+                loadDiscountConfigsTable();
+            });
+        }
+        
+    } catch (error) {
+        document.getElementById('discount-configs-table').innerHTML = '<p class="error-message">Error al cargar configuraciones de descuentos</p>';
+    }
+}
+
+// Limpiar filtros de columna de descuentos
+function clearDiscountColumnFilters() {
+    discountConfigFilters.amount = '';
+    discountConfigFilters.term = '';
+    loadDiscountConfigsTable();
+}

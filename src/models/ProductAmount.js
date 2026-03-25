@@ -18,6 +18,10 @@ const productAmounts = [
 ];
 
 class ProductAmount {
+    static getAll() {
+        return productAmounts;
+    }
+
     static getByProductId(productId) {
         return productAmounts
             .filter(a => a.product_id === productId && a.is_active)

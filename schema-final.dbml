@@ -124,3 +124,79 @@ Table product_fee_config_terms {
   Note: 'Relación muchos-a-muchos: Una configuración puede aplicar a múltiples plazos. Si no hay registros para una config = aplica a TODOS los plazos.'
 }
 
+// --- 6. CATÁLOGO DE DESCUENTOS ---
+// Define qué tipos de descuentos existen
+
+enum discount_category {
+  PROMOTIONAL   [note: 'Descuentos promocionales']
+  LOYALTY       [note: 'Descuentos por lealtad']
+  FIRST_LOAN    [note: 'Descuentos para primer préstamo']
+  SEASONAL      [note: 'Descuentos por temporada']
+}
+
+Table discount_definitions {
+  code varchar [pk, note: 'Ej: FIRST_LOAN_DISCOUNT, PROMO_2024']
+  name varchar [not null, note: 'Nombre para mostrar al cliente']
+  type discount_category [not null]
+  description text
+  created_at timestamp [default: `now()`]
+  
+  Note: 'Diccionario universal de descuentos. Define QUÉ descuentos existen.'
+}
+
+// --- 7. CONFIGURACIÓN DE DESCUENTOS ---
+// El "Cerebro" que decide cuánto descontar
+
+Table product_discount_configs {
+  id uuid [pk]
+  product_id uuid [ref: > products.id, not null]
+  discount_code varchar [ref: > discount_definitions.code, not null]
+  
+  // Configuración de cálculo
+  calculation_type varchar [not null, note: 'PERCENTAGE o FIXED_AMOUNT']
+  value decimal(12,4) [not null, note: 'El valor a descontar (% o monto fijo)']
+  
+  // Condiciones especiales
+  is_first_loan_only boolean [default: false, note: 'Solo aplica si es el primer préstamo del cliente']
+  
+  is_active boolean [default: true]
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+  
+  indexes {
+    (product_id, discount_code) [name: 'idx_product_discount']
+  }
+  
+  Note: 'Configuración base de un descuento. Define CUÁNTO descontar. Las relaciones con montos y plazos están en tablas separadas.'
+}
+
+// --- 8. RELACIONES MUCHOS-A-MUCHOS PARA DESCUENTOS ---
+
+Table product_discount_config_amounts {
+  id uuid [pk]
+  config_id uuid [ref: > product_discount_configs.id, not null]
+  amount_id uuid [ref: > product_amounts.id, not null]
+  created_at timestamp [default: `now()`]
+  
+  indexes {
+    (config_id, amount_id) [unique, name: 'unique_discount_config_amount']
+    config_id [name: 'idx_discount_config_amounts']
+  }
+  
+  Note: 'Relación muchos-a-muchos: Un descuento puede aplicar a múltiples montos. Si no hay registros = aplica a TODOS.'
+}
+
+Table product_discount_config_terms {
+  id uuid [pk]
+  config_id uuid [ref: > product_discount_configs.id, not null]
+  term_id uuid [ref: > product_terms.id, not null]
+  created_at timestamp [default: `now()`]
+  
+  indexes {
+    (config_id, term_id) [unique, name: 'unique_discount_config_term']
+    config_id [name: 'idx_discount_config_terms']
+  }
+  
+  Note: 'Relación muchos-a-muchos: Un descuento puede aplicar a múltiples plazos. Si no hay registros = aplica a TODOS.'
+}
+

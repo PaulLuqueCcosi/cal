@@ -5,6 +5,8 @@ const ProductAmount = require('../models/ProductAmount');
 const ProductTerm = require('../models/ProductTerm');
 const FeeDefinition = require('../models/FeeDefinition');
 const ProductFeeConfig = require('../models/ProductFeeConfig');
+const DiscountDefinition = require('../models/DiscountDefinition');
+const ProductDiscountConfig = require('../models/ProductDiscountConfig');
 
 // GET /api/config/products - Todos los productos
 router.get('/products', (req, res) => {
@@ -142,6 +144,85 @@ router.get('/fee-configs', (req, res) => {
             terms: terms,
             calculation_type: config.calculation_type,
             value: config.value,
+            is_active: config.is_active
+        };
+    });
+    
+    if (product_id) {
+        return res.json(configsWithDetails.filter(c => c.product_id === product_id));
+    }
+    
+    res.json(configsWithDetails);
+});
+
+// GET /api/config/discounts - Catálogo de descuentos
+router.get('/discounts', (req, res) => {
+    const discounts = DiscountDefinition.getAll();
+    res.json(discounts);
+});
+
+// GET /api/config/discount-configs - Configuraciones de descuentos
+router.get('/discount-configs', (req, res) => {
+    const { product_id } = req.query;
+    
+    // Obtener todas las configuraciones
+    const allConfigs = ProductDiscountConfig.getAll();
+    
+    // Datos de montos y plazos para resolver relaciones
+    const allAmounts = [
+        { id: 'amt-001', product_id: 'prod-001', amount: 100 },
+        { id: 'amt-002', product_id: 'prod-001', amount: 500 },
+        { id: 'amt-003', product_id: 'prod-001', amount: 1000 },
+        { id: 'amt-004', product_id: 'prod-001', amount: 2500 },
+        { id: 'amt-005', product_id: 'prod-001', amount: 5000 },
+        { id: 'amt-006', product_id: 'prod-001', amount: 10000 }
+    ];
+    
+    const allTerms = [
+        { id: 'term-001', term_days: 7, label: '1 semana' },
+        { id: 'term-002', term_days: 15, label: '15 días' },
+        { id: 'term-003', term_days: 30, label: '1 mes' },
+        { id: 'term-004', term_days: 60, label: '2 meses' },
+        { id: 'term-005', term_days: 90, label: '3 meses' }
+    ];
+    
+    // Resolver las relaciones para mostrar en el frontend
+    const configsWithDetails = allConfigs.map(config => {
+        // Buscar producto
+        const product = Product.getById(config.product_id);
+        
+        // Buscar discount definition
+        const discountDefinition = DiscountDefinition.getByCode(config.discount_code);
+        
+        // Obtener montos relacionados
+        const amountRelations = ProductDiscountConfig.getConfigAmounts(config.id);
+        const amounts = amountRelations.length === 0 
+            ? ['Todos'] 
+            : amountRelations.map(r => {
+                const amt = allAmounts.find(a => a.id === r.amount_id);
+                return amt ? `${amt.amount}` : '?';
+            });
+        
+        // Obtener plazos relacionados
+        const termRelations = ProductDiscountConfig.getConfigTerms(config.id);
+        const terms = termRelations.length === 0 
+            ? ['Todos'] 
+            : termRelations.map(r => {
+                const term = allTerms.find(t => t.id === r.term_id);
+                return term ? term.label : '?';
+            });
+        
+        return {
+            id: config.id,
+            product_id: config.product_id,
+            product_name: product ? product.name : 'Desconocido',
+            discount_code: config.discount_code,
+            discount_name: discountDefinition ? discountDefinition.name : 'Desconocido',
+            amounts: amounts,
+            terms: terms,
+            calculation_type: config.calculation_type,
+            value: config.value,
+            is_first_loan_only: config.is_first_loan_only,
             is_active: config.is_active
         };
     });

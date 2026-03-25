@@ -15,6 +15,10 @@ const productTerms = [
 ];
 
 class ProductTerm {
+    static getAll() {
+        return productTerms;
+    }
+
     static getByProductId(productId) {
         return productTerms
             .filter(t => t.product_id === productId && t.is_active)

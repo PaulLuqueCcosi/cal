@@ -1,16 +1,16 @@
 // TABLA: product_fee_configs (Configuración Base)
 const productFeeConfigs = [
     // Préstamo Personal - Interés 5% (montos pequeños, plazos cortos)
-    { id: 'config-001', product_id: 'prod-001', fee_code: 'INTEREST', calculation_type: 'PERCENTAGE', value: 5.0, is_active: true },
+    { id: 'config-001', product_id: 'prod-001', fee_code: 'INTEREST', calculation_type: 'PERCENTAGE', value: 15.0, is_active: true },
     
     // Préstamo Personal - Interés 8% (montos pequeños, plazos largos)
-    { id: 'config-002', product_id: 'prod-001', fee_code: 'INTEREST', calculation_type: 'PERCENTAGE', value: 8.0, is_active: true },
+    { id: 'config-002', product_id: 'prod-001', fee_code: 'INTEREST', calculation_type: 'PERCENTAGE', value: 18.0, is_active: true },
     
     // Préstamo Personal - Interés 10% (montos medianos)
-    { id: 'config-003', product_id: 'prod-001', fee_code: 'INTEREST', calculation_type: 'PERCENTAGE', value: 10.0, is_active: true },
+    { id: 'config-003', product_id: 'prod-001', fee_code: 'INTEREST', calculation_type: 'PERCENTAGE', value: 20.0, is_active: true },
     
     // Préstamo Personal - Interés 12% (montos grandes)
-    { id: 'config-004', product_id: 'prod-001', fee_code: 'INTEREST', calculation_type: 'PERCENTAGE', value: 12.0, is_active: true },
+    { id: 'config-004', product_id: 'prod-001', fee_code: 'INTEREST', calculation_type: 'PERCENTAGE', value: 24.0, is_active: true },
     
     // Préstamo Personal - Tech Fee $15 (montos pequeños)
     { id: 'config-005', product_id: 'prod-001', fee_code: 'TECH_FEE', calculation_type: 'FIXED_AMOUNT', value: 15.0, is_active: true },
