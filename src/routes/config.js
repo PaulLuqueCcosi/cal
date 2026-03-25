@@ -77,208 +77,80 @@ router.get('/fees', (req, res) => {
 router.get('/fee-configs', (req, res) => {
     const { product_id } = req.query;
     
-    // Datos simulados con nombres para el frontend
-    const allConfigs = [
-        // Préstamo Personal - INTEREST
-        {
-            id: 'config-001',
-            product_id: 'prod-001',
-            product_name: 'Préstamo Personal',
-            fee_code: 'INTEREST',
-            fee_name: 'Interés',
-            min_amount: 100,
-            max_amount: 1000,
-            min_term: 7,
-            max_term: 15,
-            calculation_type: 'PERCENTAGE',
-            value: 5.0,
-            is_active: true
-        },
-        {
-            id: 'config-002',
-            product_id: 'prod-001',
-            product_name: 'Préstamo Personal',
-            fee_code: 'INTEREST',
-            fee_name: 'Interés',
-            min_amount: 100,
-            max_amount: 1000,
-            min_term: 16,
-            max_term: 90,
-            calculation_type: 'PERCENTAGE',
-            value: 8.0,
-            is_active: true
-        },
-        {
-            id: 'config-003',
-            product_id: 'prod-001',
-            product_name: 'Préstamo Personal',
-            fee_code: 'INTEREST',
-            fee_name: 'Interés',
-            min_amount: 1001,
-            max_amount: 5000,
-            min_term: 7,
-            max_term: 15,
-            calculation_type: 'PERCENTAGE',
-            value: 7.0,
-            is_active: true
-        },
-        {
-            id: 'config-004',
-            product_id: 'prod-001',
-            product_name: 'Préstamo Personal',
-            fee_code: 'INTEREST',
-            fee_name: 'Interés',
-            min_amount: 1001,
-            max_amount: 5000,
-            min_term: 16,
-            max_term: 90,
-            calculation_type: 'PERCENTAGE',
-            value: 10.0,
-            is_active: true
-        },
-        {
-            id: 'config-005',
-            product_id: 'prod-001',
-            product_name: 'Préstamo Personal',
-            fee_code: 'INTEREST',
-            fee_name: 'Interés',
-            min_amount: 5001,
-            max_amount: 10000,
-            min_term: 7,
-            max_term: 90,
-            calculation_type: 'PERCENTAGE',
-            value: 12.0,
-            is_active: true
-        },
-        
-        // Préstamo Personal - TECH_FEE
-        {
-            id: 'config-006',
-            product_id: 'prod-001',
-            product_name: 'Préstamo Personal',
-            fee_code: 'TECH_FEE',
-            fee_name: 'Comisión Tecnológica',
-            min_amount: 100,
-            max_amount: 1000,
-            min_term: null,
-            max_term: null,
-            calculation_type: 'FIXED_AMOUNT',
-            value: 15.0,
-            is_active: true
-        },
-        {
-            id: 'config-007',
-            product_id: 'prod-001',
-            product_name: 'Préstamo Personal',
-            fee_code: 'TECH_FEE',
-            fee_name: 'Comisión Tecnológica',
-            min_amount: 1001,
-            max_amount: 5000,
-            min_term: null,
-            max_term: null,
-            calculation_type: 'FIXED_AMOUNT',
-            value: 30.0,
-            is_active: true
-        },
-        {
-            id: 'config-008',
-            product_id: 'prod-001',
-            product_name: 'Préstamo Personal',
-            fee_code: 'TECH_FEE',
-            fee_name: 'Comisión Tecnológica',
-            min_amount: 5001,
-            max_amount: 10000,
-            min_term: null,
-            max_term: null,
-            calculation_type: 'FIXED_AMOUNT',
-            value: 50.0,
-            is_active: true
-        },
-        
-        // Préstamo Personal - NOTARY_FEE
-        {
-            id: 'config-009',
-            product_id: 'prod-001',
-            product_name: 'Préstamo Personal',
-            fee_code: 'NOTARY_FEE',
-            fee_name: 'Gastos Notariales',
-            min_amount: 5000,
-            max_amount: null,
-            min_term: null,
-            max_term: null,
-            calculation_type: 'FIXED_AMOUNT',
-            value: 100.0,
-            is_active: true
-        },
-        
-        // Préstamo Personal - INSURANCE
-        {
-            id: 'config-010',
-            product_id: 'prod-001',
-            product_name: 'Préstamo Personal',
-            fee_code: 'INSURANCE',
-            fee_name: 'Seguro de Vida',
-            min_amount: 1000,
-            max_amount: null,
-            min_term: null,
-            max_term: null,
-            calculation_type: 'PERCENTAGE',
-            value: 0.5,
-            is_active: true
-        },
-        
-        // Adelanto de Nómina - INTEREST
-        {
-            id: 'config-011',
-            product_id: 'prod-002',
-            product_name: 'Adelanto de Nómina',
-            fee_code: 'INTEREST',
-            fee_name: 'Interés',
-            min_amount: 50,
-            max_amount: 1000,
-            min_term: 7,
-            max_term: 15,
-            calculation_type: 'PERCENTAGE',
-            value: 3.0,
-            is_active: true
-        },
-        {
-            id: 'config-012',
-            product_id: 'prod-002',
-            product_name: 'Adelanto de Nómina',
-            fee_code: 'INTEREST',
-            fee_name: 'Interés',
-            min_amount: 50,
-            max_amount: 1000,
-            min_term: 16,
-            max_term: 30,
-            calculation_type: 'PERCENTAGE',
-            value: 5.0,
-            is_active: true
-        },
-        
-        // Adelanto de Nómina - TECH_FEE
-        {
-            id: 'config-013',
-            product_id: 'prod-002',
-            product_name: 'Adelanto de Nómina',
-            fee_code: 'TECH_FEE',
-            fee_name: 'Comisión Tecnológica',
-            min_amount: null,
-            max_amount: null,
-            min_term: null,
-            max_term: null,
-            calculation_type: 'FIXED_AMOUNT',
-            value: 10.0,
-            is_active: true
-        }
+    // Obtener todas las configuraciones
+    const allConfigs = ProductFeeConfig.getAll();
+    
+    // Datos de montos y plazos para resolver relaciones
+    const allAmounts = [
+        { id: 'amt-001', product_id: 'prod-001', amount: 100 },
+        { id: 'amt-002', product_id: 'prod-001', amount: 500 },
+        { id: 'amt-003', product_id: 'prod-001', amount: 1000 },
+        { id: 'amt-004', product_id: 'prod-001', amount: 2500 },
+        { id: 'amt-005', product_id: 'prod-001', amount: 5000 },
+        { id: 'amt-006', product_id: 'prod-001', amount: 10000 },
+        { id: 'amt-007', product_id: 'prod-002', amount: 50 },
+        { id: 'amt-008', product_id: 'prod-002', amount: 100 },
+        { id: 'amt-009', product_id: 'prod-002', amount: 300 },
+        { id: 'amt-010', product_id: 'prod-002', amount: 500 },
+        { id: 'amt-011', product_id: 'prod-002', amount: 1000 }
     ];
     
+    const allTerms = [
+        { id: 'term-001', term_days: 7, label: '1 semana' },
+        { id: 'term-002', term_days: 15, label: '15 días' },
+        { id: 'term-003', term_days: 30, label: '1 mes' },
+        { id: 'term-004', term_days: 60, label: '2 meses' },
+        { id: 'term-005', term_days: 90, label: '3 meses' },
+        { id: 'term-006', term_days: 7, label: '1 semana' },
+        { id: 'term-007', term_days: 15, label: '15 días' },
+        { id: 'term-008', term_days: 30, label: '1 mes' }
+    ];
+    
+    // Resolver las relaciones para mostrar en el frontend
+    const configsWithDetails = allConfigs.map(config => {
+        // Buscar producto
+        const product = Product.getById(config.product_id);
+        
+        // Buscar fee definition
+        const feeDefinition = FeeDefinition.getByCode(config.fee_code);
+        
+        // Obtener montos relacionados
+        const amountRelations = ProductFeeConfig.getAmountRelations(config.id);
+        const amounts = amountRelations.length === 0 
+            ? ['Todos'] 
+            : amountRelations.map(r => {
+                const amt = allAmounts.find(a => a.id === r.amount_id);
+                return amt ? `$${amt.amount}` : '?';
+            });
+        
+        // Obtener plazos relacionados
+        const termRelations = ProductFeeConfig.getTermRelations(config.id);
+        const terms = termRelations.length === 0 
+            ? ['Todos'] 
+            : termRelations.map(r => {
+                const term = allTerms.find(t => t.id === r.term_id);
+                return term ? term.label : '?';
+            });
+        
+        return {
+            id: config.id,
+            product_id: config.product_id,
+            product_name: product ? product.name : 'Desconocido',
+            fee_code: config.fee_code,
+            fee_name: feeDefinition ? feeDefinition.name : 'Desconocido',
+            amounts: amounts,
+            terms: terms,
+            calculation_type: config.calculation_type,
+            value: config.value,
+            is_active: config.is_active
+        };
+    });
+    
     if (product_id) {
-        return res.json(allConfigs.filter(c => c.product_id === product_id));
+        return res.json(configsWithDetails.filter(c => c.product_id === product_id));
     }
     
-    res.json(allConfigs);
+    res.json(configsWithDetails);
 });
 
 module.exports = router;

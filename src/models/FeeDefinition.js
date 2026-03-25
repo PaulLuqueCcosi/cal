@@ -12,7 +12,7 @@ const feeDefinitions = [
         code: 'TECH_FEE',
         name: 'Comisión Tecnológica',
         type: 'SERVICE',
-        is_taxable: false,
+        is_taxable: true,
         description: 'Costo de operación de la plataforma'
     },
     {

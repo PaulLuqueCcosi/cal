@@ -1,0 +1,126 @@
+// ============================================
+// ESQUEMA FINAL - Sistema de Préstamos
+// Con relaciones muchos-a-muchos
+// ============================================
+
+// --- 1. PRODUCTOS ---
+// Define la oferta comercial principal
+Table products {
+  id uuid [pk]
+  name varchar [not null]
+  description text
+  is_active boolean [default: true]
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+  
+  Note: 'Productos financieros disponibles (ej: Préstamo Personal, Adelanto de Nómina)'
+}
+
+// --- 2. OPCIONES DISPONIBLES (FRONTEND) ---
+// Define qué botones/opciones verá el usuario en la calculadora
+
+Table product_amounts {
+  id uuid [pk]
+  product_id uuid [ref: > products.id, not null]
+  amount decimal(12,2) [not null]
+  display_order integer [default: 1]
+  is_active boolean [default: true]
+  created_at timestamp [default: `now()`]
+  
+  indexes {
+    (product_id, amount) [unique, name: 'unique_product_amount']
+  }
+  
+  Note: 'Controla los montos seleccionables en el dropdown. El usuario solo puede elegir estos valores.'
+}
+
+Table product_terms {
+  id uuid [pk]
+  product_id uuid [ref: > products.id, not null]
+  term_days integer [not null]
+  label varchar [note: 'Ej: "1 semana", "15 días", "1 mes"']
+  display_order integer [default: 1]
+  is_active boolean [default: true]
+  created_at timestamp [default: `now()`]
+  
+  indexes {
+    (product_id, term_days) [unique, name: 'unique_product_term']
+  }
+  
+  Note: 'Controla los plazos seleccionables en el dropdown. El usuario solo puede elegir estos valores.'
+}
+
+// --- 3. CATÁLOGO DE CONCEPTOS ---
+// Glosario de qué cosas se pueden cobrar
+
+enum fee_category {
+  INTEREST      [note: 'Ganancia principal del negocio']
+  SERVICE       [note: 'Costos operativos (plataforma, tecnología)']
+  THIRD_PARTY   [note: 'Pagos a terceros (seguros, notaría)']
+}
+
+Table fee_definitions {
+  code varchar [pk, note: 'Ej: INTEREST, TECH_FEE, NOTARY_FEE']
+  name varchar [not null, note: 'Nombre para mostrar al cliente']
+  type fee_category [not null]
+  is_taxable boolean [default: true, note: 'Si aplica IVA/IGV']
+  description text
+  created_at timestamp [default: `now()`]
+  
+  Note: 'Diccionario universal de conceptos de cobro. Define QUÉ se puede cobrar.'
+}
+
+// --- 4. CONFIGURACIÓN DE PRECIOS (EL MOTOR) ---
+// El "Cerebro" que decide cuánto cobrar
+
+Table product_fee_configs {
+  id uuid [pk]
+  product_id uuid [ref: > products.id, not null]
+  fee_code varchar [ref: > fee_definitions.code, not null]
+  
+  // Configuración de cálculo
+  calculation_type varchar [not null, note: 'PERCENTAGE o FIXED_AMOUNT']
+  value decimal(12,4) [not null, note: 'El valor a aplicar (% o monto fijo)']
+  
+  is_active boolean [default: true]
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+  
+  indexes {
+    (product_id, fee_code) [name: 'idx_product_fee']
+  }
+  
+  Note: 'Configuración base de un fee. Define CUÁNTO cobrar. Las relaciones con montos y plazos están en tablas separadas.'
+}
+
+// --- 5. RELACIONES MUCHOS-A-MUCHOS ---
+// Permiten que una configuración aplique a múltiples montos y plazos
+
+Table product_fee_config_amounts {
+  id uuid [pk]
+  config_id uuid [ref: > product_fee_configs.id, not null]
+  amount_id uuid [ref: > product_amounts.id, not null]
+  created_at timestamp [default: `now()`]
+  
+  indexes {
+    (config_id, amount_id) [unique, name: 'unique_config_amount']
+    config_id [name: 'idx_config_amounts']
+  }
+  
+  Note: 'Relación muchos-a-muchos: Una configuración puede aplicar a múltiples montos. Si no hay registros para una config = aplica a TODOS los montos.'
+}
+
+Table product_fee_config_terms {
+  id uuid [pk]
+  config_id uuid [ref: > product_fee_configs.id, not null]
+  term_id uuid [ref: > product_terms.id, not null]
+  created_at timestamp [default: `now()`]
+  
+  indexes {
+    (config_id, term_id) [unique, name: 'unique_config_term']
+    config_id [name: 'idx_config_terms']
+  }
+  
+  Note: 'Relación muchos-a-muchos: Una configuración puede aplicar a múltiples plazos. Si no hay registros para una config = aplica a TODOS los plazos.'
+}
+

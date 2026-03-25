@@ -1,210 +1,185 @@
-// TABLA: product_fee_configs
-// El "cerebro" que decide cuánto cobrar según monto y plazo
+// TABLA: product_fee_configs (Configuración Base)
 const productFeeConfigs = [
-    // ========== PRÉSTAMO PERSONAL - INTEREST ==========
+    // Préstamo Personal - Interés 5% (montos pequeños, plazos cortos)
+    { id: 'config-001', product_id: 'prod-001', fee_code: 'INTEREST', calculation_type: 'PERCENTAGE', value: 5.0, is_active: true },
     
-    // Montos pequeños (100-1000), plazos cortos (7-15 días) → 5%
-    {
-        id: 'config-001',
-        product_id: 'prod-001',
-        fee_code: 'INTEREST',
-        min_amount: 100,
-        max_amount: 1000,
-        min_term: 7,
-        max_term: 15,
-        calculation_type: 'PERCENTAGE',
-        value: 5.0,
-        is_active: true
-    },
+    // Préstamo Personal - Interés 8% (montos pequeños, plazos largos)
+    { id: 'config-002', product_id: 'prod-001', fee_code: 'INTEREST', calculation_type: 'PERCENTAGE', value: 8.0, is_active: true },
     
-    // Montos pequeños (100-1000), plazos largos (16-90 días) → 8%
-    {
-        id: 'config-002',
-        product_id: 'prod-001',
-        fee_code: 'INTEREST',
-        min_amount: 100,
-        max_amount: 1000,
-        min_term: 16,
-        max_term: 90,
-        calculation_type: 'PERCENTAGE',
-        value: 8.0,
-        is_active: true
-    },
+    // Préstamo Personal - Interés 10% (montos medianos)
+    { id: 'config-003', product_id: 'prod-001', fee_code: 'INTEREST', calculation_type: 'PERCENTAGE', value: 10.0, is_active: true },
     
-    // Montos medianos (1001-5000), plazos cortos (7-15 días) → 7%
-    {
-        id: 'config-003',
-        product_id: 'prod-001',
-        fee_code: 'INTEREST',
-        min_amount: 1001,
-        max_amount: 5000,
-        min_term: 7,
-        max_term: 15,
-        calculation_type: 'PERCENTAGE',
-        value: 7.0,
-        is_active: true
-    },
+    // Préstamo Personal - Interés 12% (montos grandes)
+    { id: 'config-004', product_id: 'prod-001', fee_code: 'INTEREST', calculation_type: 'PERCENTAGE', value: 12.0, is_active: true },
     
-    // Montos medianos (1001-5000), plazos largos (16-90 días) → 10%
-    {
-        id: 'config-004',
-        product_id: 'prod-001',
-        fee_code: 'INTEREST',
-        min_amount: 1001,
-        max_amount: 5000,
-        min_term: 16,
-        max_term: 90,
-        calculation_type: 'PERCENTAGE',
-        value: 10.0,
-        is_active: true
-    },
+    // Préstamo Personal - Tech Fee $15 (montos pequeños)
+    { id: 'config-005', product_id: 'prod-001', fee_code: 'TECH_FEE', calculation_type: 'FIXED_AMOUNT', value: 15.0, is_active: true },
     
-    // Montos grandes (5001-10000), cualquier plazo → 12%
-    {
-        id: 'config-005',
-        product_id: 'prod-001',
-        fee_code: 'INTEREST',
-        min_amount: 5001,
-        max_amount: 10000,
-        min_term: 7,
-        max_term: 90,
-        calculation_type: 'PERCENTAGE',
-        value: 12.0,
-        is_active: true
-    },
+    // Préstamo Personal - Tech Fee $30 (montos medianos)
+    { id: 'config-006', product_id: 'prod-001', fee_code: 'TECH_FEE', calculation_type: 'FIXED_AMOUNT', value: 30.0, is_active: true },
     
-    // ========== PRÉSTAMO PERSONAL - TECH_FEE ==========
+    // Préstamo Personal - Tech Fee $50 (montos grandes)
+    { id: 'config-007', product_id: 'prod-001', fee_code: 'TECH_FEE', calculation_type: 'FIXED_AMOUNT', value: 50.0, is_active: true },
     
-    // Tech fee escalonado por monto
-    {
-        id: 'config-006',
-        product_id: 'prod-001',
-        fee_code: 'TECH_FEE',
-        min_amount: 100,
-        max_amount: 1000,
-        min_term: null,
-        max_term: null,
-        calculation_type: 'FIXED_AMOUNT',
-        value: 15.0,
-        is_active: true
-    },
-    {
-        id: 'config-007',
-        product_id: 'prod-001',
-        fee_code: 'TECH_FEE',
-        min_amount: 1001,
-        max_amount: 5000,
-        min_term: null,
-        max_term: null,
-        calculation_type: 'FIXED_AMOUNT',
-        value: 30.0,
-        is_active: true
-    },
-    {
-        id: 'config-008',
-        product_id: 'prod-001',
-        fee_code: 'TECH_FEE',
-        min_amount: 5001,
-        max_amount: 10000,
-        min_term: null,
-        max_term: null,
-        calculation_type: 'FIXED_AMOUNT',
-        value: 50.0,
-        is_active: true
-    },
+    // Préstamo Personal - Notaría $100 (montos grandes)
+    { id: 'config-008', product_id: 'prod-001', fee_code: 'NOTARY_FEE', calculation_type: 'FIXED_AMOUNT', value: 100.0, is_active: true },
     
-    // ========== PRÉSTAMO PERSONAL - NOTARY_FEE ==========
+    // Préstamo Personal - Seguro 0.5% (montos >= 1000)
+    { id: 'config-009', product_id: 'prod-001', fee_code: 'INSURANCE', calculation_type: 'PERCENTAGE', value: 0.5, is_active: true },
     
-    // Solo para montos grandes
-    {
-        id: 'config-009',
-        product_id: 'prod-001',
-        fee_code: 'NOTARY_FEE',
-        min_amount: 5000,
-        max_amount: null,
-        min_term: null,
-        max_term: null,
-        calculation_type: 'FIXED_AMOUNT',
-        value: 100.0,
-        is_active: true
-    },
+    // Adelanto de Nómina - Interés 3% (plazos cortos)
+    { id: 'config-010', product_id: 'prod-002', fee_code: 'INTEREST', calculation_type: 'PERCENTAGE', value: 3.0, is_active: true },
     
-    // ========== PRÉSTAMO PERSONAL - INSURANCE ==========
+    // Adelanto de Nómina - Interés 5% (plazos largos)
+    { id: 'config-011', product_id: 'prod-002', fee_code: 'INTEREST', calculation_type: 'PERCENTAGE', value: 5.0, is_active: true },
     
-    // Seguro 0.5% para montos >= 1000
-    {
-        id: 'config-010',
-        product_id: 'prod-001',
-        fee_code: 'INSURANCE',
-        min_amount: 1000,
-        max_amount: null,
-        min_term: null,
-        max_term: null,
-        calculation_type: 'PERCENTAGE',
-        value: 0.5,
-        is_active: true
-    },
+    // Adelanto de Nómina - Tech Fee $10 (todos)
+    { id: 'config-012', product_id: 'prod-002', fee_code: 'TECH_FEE', calculation_type: 'FIXED_AMOUNT', value: 10.0, is_active: true }
+];
+
+// TABLA INTERMEDIA: product_fee_config_amounts (Relación Config → Montos)
+const productFeeConfigAmounts = [
+    // config-001: Interés 5% aplica a $100, $500, $1000
+    { config_id: 'config-001', amount_id: 'amt-001' },
+    { config_id: 'config-001', amount_id: 'amt-002' },
+    { config_id: 'config-001', amount_id: 'amt-003' },
     
-    // ========== ADELANTO DE NÓMINA - INTEREST ==========
+    // config-002: Interés 8% aplica a $100, $500, $1000
+    { config_id: 'config-002', amount_id: 'amt-001' },
+    { config_id: 'config-002', amount_id: 'amt-002' },
+    { config_id: 'config-002', amount_id: 'amt-003' },
     
-    // Más barato que préstamo personal
-    {
-        id: 'config-011',
-        product_id: 'prod-002',
-        fee_code: 'INTEREST',
-        min_amount: 50,
-        max_amount: 1000,
-        min_term: 7,
-        max_term: 15,
-        calculation_type: 'PERCENTAGE',
-        value: 3.0,
-        is_active: true
-    },
-    {
-        id: 'config-012',
-        product_id: 'prod-002',
-        fee_code: 'INTEREST',
-        min_amount: 50,
-        max_amount: 1000,
-        min_term: 16,
-        max_term: 30,
-        calculation_type: 'PERCENTAGE',
-        value: 5.0,
-        is_active: true
-    },
+    // config-003: Interés 10% aplica a $2500, $5000
+    { config_id: 'config-003', amount_id: 'amt-004' },
+    { config_id: 'config-003', amount_id: 'amt-005' },
     
-    // ========== ADELANTO DE NÓMINA - TECH_FEE ==========
+    // config-004: Interés 12% aplica a $10000
+    { config_id: 'config-004', amount_id: 'amt-006' },
     
-    {
-        id: 'config-013',
-        product_id: 'prod-002',
-        fee_code: 'TECH_FEE',
-        min_amount: null,
-        max_amount: null,
-        min_term: null,
-        max_term: null,
-        calculation_type: 'FIXED_AMOUNT',
-        value: 15.0,
-        is_active: true
-    }
+    // config-005: Tech Fee $15 aplica a $100, $500
+    { config_id: 'config-005', amount_id: 'amt-001' },
+    { config_id: 'config-005', amount_id: 'amt-002' },
+    
+    // config-006: Tech Fee $30 aplica a $1000, $2500
+    { config_id: 'config-006', amount_id: 'amt-003' },
+    { config_id: 'config-006', amount_id: 'amt-004' },
+    
+    // config-007: Tech Fee $50 aplica a $5000, $10000
+    { config_id: 'config-007', amount_id: 'amt-005' },
+    { config_id: 'config-007', amount_id: 'amt-006' },
+    
+    // config-008: Notaría aplica a $5000, $10000
+    { config_id: 'config-008', amount_id: 'amt-005' },
+    { config_id: 'config-008', amount_id: 'amt-006' },
+    
+    // config-009: Seguro aplica a $1000, $2500, $5000, $10000
+    { config_id: 'config-009', amount_id: 'amt-003' },
+    { config_id: 'config-009', amount_id: 'amt-004' },
+    { config_id: 'config-009', amount_id: 'amt-005' },
+    { config_id: 'config-009', amount_id: 'amt-006' },
+    
+    // config-010: Interés 3% aplica a todos los montos de Adelanto
+    { config_id: 'config-010', amount_id: 'amt-007' },
+    { config_id: 'config-010', amount_id: 'amt-008' },
+    { config_id: 'config-010', amount_id: 'amt-009' },
+    { config_id: 'config-010', amount_id: 'amt-010' },
+    { config_id: 'config-010', amount_id: 'amt-011' },
+    
+    // config-011: Interés 5% aplica a todos los montos de Adelanto
+    { config_id: 'config-011', amount_id: 'amt-007' },
+    { config_id: 'config-011', amount_id: 'amt-008' },
+    { config_id: 'config-011', amount_id: 'amt-009' },
+    { config_id: 'config-011', amount_id: 'amt-010' },
+    { config_id: 'config-011', amount_id: 'amt-011' }
+    
+    // config-012: Tech Fee aplica a TODOS (no tiene registros = todos)
+];
+
+// TABLA INTERMEDIA: product_fee_config_terms (Relación Config → Plazos)
+const productFeeConfigTerms = [
+    // config-001: Interés 5% aplica a 7 días, 15 días
+    { config_id: 'config-001', term_id: 'term-001' },
+    { config_id: 'config-001', term_id: 'term-002' },
+    
+    // config-002: Interés 8% aplica a 30, 60, 90 días
+    { config_id: 'config-002', term_id: 'term-003' },
+    { config_id: 'config-002', term_id: 'term-004' },
+    { config_id: 'config-002', term_id: 'term-005' },
+    
+    // config-003: Interés 10% aplica a todos los plazos
+    { config_id: 'config-003', term_id: 'term-001' },
+    { config_id: 'config-003', term_id: 'term-002' },
+    { config_id: 'config-003', term_id: 'term-003' },
+    { config_id: 'config-003', term_id: 'term-004' },
+    { config_id: 'config-003', term_id: 'term-005' },
+    
+    // config-004: Interés 12% aplica a todos los plazos
+    { config_id: 'config-004', term_id: 'term-001' },
+    { config_id: 'config-004', term_id: 'term-002' },
+    { config_id: 'config-004', term_id: 'term-003' },
+    { config_id: 'config-004', term_id: 'term-004' },
+    { config_id: 'config-004', term_id: 'term-005' },
+    
+    // config-005, 006, 007: Tech Fee aplica a TODOS los plazos (no tiene registros = todos)
+    // config-008: Notaría aplica a TODOS los plazos (no tiene registros = todos)
+    // config-009: Seguro aplica a TODOS los plazos (no tiene registros = todos)
+    
+    // config-010: Interés 3% aplica a 7 días, 15 días
+    { config_id: 'config-010', term_id: 'term-006' },
+    { config_id: 'config-010', term_id: 'term-007' },
+    
+    // config-011: Interés 5% aplica a 30 días
+    { config_id: 'config-011', term_id: 'term-008' }
+    
+    // config-012: Tech Fee aplica a TODOS (no tiene registros = todos)
 ];
 
 class ProductFeeConfig {
     static getApplicableConfigs(productId, amount, term) {
-        return productFeeConfigs.filter(config => {
-            if (!config.is_active) return false;
-            if (config.product_id !== productId) return false;
+        const ProductAmount = require('./ProductAmount');
+        const ProductTerm = require('./ProductTerm');
+        
+        // Buscar el amount_id y term_id correspondientes
+        const amountRecord = ProductAmount.getByProductId(productId).find(a => a.amount === amount);
+        const termRecord = ProductTerm.getByProductId(productId).find(t => t.term_days === term);
+        
+        if (!amountRecord || !termRecord) {
+            return [];
+        }
+        
+        // Filtrar configs activas del producto
+        const activeConfigs = productFeeConfigs.filter(config => 
+            config.is_active && config.product_id === productId
+        );
+        
+        // Para cada config, verificar si aplica al monto y plazo seleccionados
+        return activeConfigs.filter(config => {
+            // Verificar si aplica al monto
+            const amountRelations = productFeeConfigAmounts.filter(r => r.config_id === config.id);
+            const appliesToAmount = amountRelations.length === 0 || // Sin registros = aplica a todos
+                                   amountRelations.some(r => r.amount_id === amountRecord.id);
             
-            // Validar rango de monto
-            if (config.min_amount !== null && amount < config.min_amount) return false;
-            if (config.max_amount !== null && amount > config.max_amount) return false;
+            if (!appliesToAmount) return false;
             
-            // Validar rango de plazo
-            if (config.min_term !== null && term < config.min_term) return false;
-            if (config.max_term !== null && term > config.max_term) return false;
+            // Verificar si aplica al plazo
+            const termRelations = productFeeConfigTerms.filter(r => r.config_id === config.id);
+            const appliesToTerm = termRelations.length === 0 || // Sin registros = aplica a todos
+                                 termRelations.some(r => r.term_id === termRecord.id);
             
-            return true;
+            return appliesToTerm;
         });
+    }
+    
+    static getAll() {
+        return productFeeConfigs;
+    }
+    
+    static getAmountRelations(configId) {
+        return productFeeConfigAmounts.filter(r => r.config_id === configId);
+    }
+    
+    static getTermRelations(configId) {
+        return productFeeConfigTerms.filter(r => r.config_id === configId);
     }
 }
 

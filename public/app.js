@@ -223,7 +223,7 @@ async function loadConfigData() {
     await loadFeesTable();
     await loadConfigsTable();
     
-    // Llenar filtros
+    // Llenar filtro de productos
     const productFilters = [
         document.getElementById('amounts-product-filter'),
         document.getElementById('terms-product-filter'),
@@ -238,6 +238,46 @@ async function loadConfigData() {
             option.textContent = p.name;
             filter.appendChild(option);
         });
+    });
+    
+    // Llenar filtro de fees
+    const feeFilter = document.getElementById('configs-fee-filter');
+    try {
+        const response = await fetch(`${API_URL}/config/fees`);
+        const fees = await response.json();
+        
+        feeFilter.innerHTML = '<option value="">Todos los fees</option>';
+        fees.forEach(f => {
+            const option = document.createElement('option');
+            option.value = f.code;
+            option.textContent = f.name;
+            feeFilter.appendChild(option);
+        });
+    } catch (error) {
+        console.error('Error al cargar fees para filtro:', error);
+    }
+    
+    // Agregar event listeners para los filtros principales
+    document.getElementById('amounts-product-filter').addEventListener('change', (e) => {
+        loadAmountsTable(e.target.value);
+    });
+    
+    document.getElementById('terms-product-filter').addEventListener('change', (e) => {
+        loadTermsTable(e.target.value);
+    });
+    
+    document.getElementById('configs-product-filter').addEventListener('change', (e) => {
+        configFilters.product_id = e.target.value;
+        configFilters.amount = '';
+        configFilters.term = '';
+        loadConfigsTable();
+    });
+    
+    document.getElementById('configs-fee-filter').addEventListener('change', (e) => {
+        configFilters.fee_code = e.target.value;
+        configFilters.amount = '';
+        configFilters.term = '';
+        loadConfigsTable();
     });
 }
 
@@ -277,10 +317,19 @@ async function loadProductsTable() {
 }
 
 // Tabla de montos
-async function loadAmountsTable() {
+async function loadAmountsTable(filterProductId = '') {
     try {
-        const response = await fetch(`${API_URL}/config/amounts`);
+        const url = filterProductId 
+            ? `${API_URL}/config/amounts?product_id=${filterProductId}`
+            : `${API_URL}/config/amounts`;
+        
+        const response = await fetch(url);
         const data = await response.json();
+        
+        if (data.length === 0) {
+            document.getElementById('amounts-table').innerHTML = '<p style="padding: 20px; text-align: center; color: #999;">No hay montos configurados para este producto</p>';
+            return;
+        }
         
         const table = `
             <table>
@@ -312,10 +361,19 @@ async function loadAmountsTable() {
 }
 
 // Tabla de plazos
-async function loadTermsTable() {
+async function loadTermsTable(filterProductId = '') {
     try {
-        const response = await fetch(`${API_URL}/config/terms`);
+        const url = filterProductId 
+            ? `${API_URL}/config/terms?product_id=${filterProductId}`
+            : `${API_URL}/config/terms`;
+        
+        const response = await fetch(url);
         const data = await response.json();
+        
+        if (data.length === 0) {
+            document.getElementById('terms-table').innerHTML = '<p style="padding: 20px; text-align: center; color: #999;">No hay plazos configurados para este producto</p>';
+            return;
+        }
         
         const table = `
             <table>
@@ -383,20 +441,88 @@ async function loadFeesTable() {
     }
 }
 
-// Tabla de configuraciones
+// Estado de filtros
+let configFilters = {
+    product_id: '',
+    fee_code: '',
+    amount: '',
+    term: ''
+};
+
+// Tabla de configuraciones con filtros múltiples
 async function loadConfigsTable() {
     try {
-        const response = await fetch(`${API_URL}/config/fee-configs`);
-        const data = await response.json();
+        // Construir URL con filtros
+        const params = new URLSearchParams();
+        if (configFilters.product_id) params.append('product_id', configFilters.product_id);
+        
+        const url = `${API_URL}/config/fee-configs${params.toString() ? '?' + params.toString() : ''}`;
+        const response = await fetch(url);
+        let data = await response.json();
+        
+        // Aplicar filtros del lado del cliente
+        if (configFilters.fee_code) {
+            data = data.filter(c => c.fee_code === configFilters.fee_code);
+        }
+        
+        if (configFilters.amount) {
+            data = data.filter(c => 
+                c.amounts.includes(configFilters.amount) || 
+                (c.amounts.length === 1 && c.amounts[0] === 'Todos')
+            );
+        }
+        
+        if (configFilters.term) {
+            data = data.filter(c => 
+                c.terms.includes(configFilters.term) || 
+                (c.terms.length === 1 && c.terms[0] === 'Todos')
+            );
+        }
+        
+        if (data.length === 0) {
+            document.getElementById('configs-table').innerHTML = '<p style="padding: 20px; text-align: center; color: #999;">No hay configuraciones que coincidan con los filtros</p>';
+            return;
+        }
+        
+        // Obtener valores únicos para los filtros de columna
+        const uniqueAmounts = new Set();
+        const uniqueTerms = new Set();
+        
+        data.forEach(c => {
+            c.amounts.forEach(a => {
+                if (a !== 'Todos') uniqueAmounts.add(a);
+            });
+            c.terms.forEach(t => {
+                if (t !== 'Todos') uniqueTerms.add(t);
+            });
+        });
         
         const table = `
+            <div style="margin-bottom: 15px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <label style="font-weight: 600; color: #555;">Filtrar por:</label>
+                <select id="filter-amount" class="form-control" style="max-width: 150px;">
+                    <option value="">Todos los montos</option>
+                    ${Array.from(uniqueAmounts).sort((a, b) => {
+                        const numA = parseFloat(a.replace(/[^0-9.]/g, ''));
+                        const numB = parseFloat(b.replace(/[^0-9.]/g, ''));
+                        return numA - numB;
+                    }).map(a => `<option value="${a}" ${configFilters.amount === a ? 'selected' : ''}>${a}</option>`).join('')}
+                </select>
+                <select id="filter-term" class="form-control" style="max-width: 150px;">
+                    <option value="">Todos los plazos</option>
+                    ${Array.from(uniqueTerms).map(t => `<option value="${t}" ${configFilters.term === t ? 'selected' : ''}>${t}</option>`).join('')}
+                </select>
+                ${(configFilters.amount || configFilters.term) ? 
+                    '<button class="btn btn-small" onclick="clearColumnFilters()">✖ Limpiar filtros</button>' : 
+                    ''}
+            </div>
             <table>
                 <thead>
                     <tr>
                         <th>Producto</th>
                         <th>Fee</th>
-                        <th>Rango Monto</th>
-                        <th>Rango Plazo</th>
+                        <th>Montos</th>
+                        <th>Plazos</th>
                         <th>Tipo</th>
                         <th>Valor</th>
                         <th>Estado</th>
@@ -407,8 +533,16 @@ async function loadConfigsTable() {
                         <tr>
                             <td>${c.product_name}</td>
                             <td><strong>${c.fee_name}</strong></td>
-                            <td>${c.min_amount ? formatCurrency(c.min_amount) : 'Sin límite'} - ${c.max_amount ? formatCurrency(c.max_amount) : 'Sin límite'}</td>
-                            <td>${c.min_term ? `${c.min_term} - ${c.max_term} días` : 'Todos'}</td>
+                            <td style="max-width: 200px; font-size: 13px;">
+                                ${c.amounts.length === 1 && c.amounts[0] === 'Todos' 
+                                    ? '<span style="color: #667eea;">✨ Todos</span>' 
+                                    : c.amounts.join(', ')}
+                            </td>
+                            <td style="max-width: 200px; font-size: 13px;">
+                                ${c.terms.length === 1 && c.terms[0] === 'Todos' 
+                                    ? '<span style="color: #667eea;">✨ Todos</span>' 
+                                    : c.terms.join(', ')}
+                            </td>
                             <td><span class="badge ${c.calculation_type === 'PERCENTAGE' ? 'percentage' : 'fixed'}">${c.calculation_type === 'PERCENTAGE' ? '%' : '$'}</span></td>
                             <td><strong>${c.calculation_type === 'PERCENTAGE' ? c.value + '%' : formatCurrency(c.value)}</strong></td>
                             <td><span class="badge ${c.is_active ? 'active' : 'inactive'}">${c.is_active ? 'Activo' : 'Inactivo'}</span></td>
@@ -419,9 +553,35 @@ async function loadConfigsTable() {
         `;
         
         document.getElementById('configs-table').innerHTML = table;
+        
+        // Agregar event listeners a los filtros de columna
+        const amountFilter = document.getElementById('filter-amount');
+        const termFilter = document.getElementById('filter-term');
+        
+        if (amountFilter) {
+            amountFilter.addEventListener('change', (e) => {
+                configFilters.amount = e.target.value;
+                loadConfigsTable();
+            });
+        }
+        
+        if (termFilter) {
+            termFilter.addEventListener('change', (e) => {
+                configFilters.term = e.target.value;
+                loadConfigsTable();
+            });
+        }
+        
     } catch (error) {
         document.getElementById('configs-table').innerHTML = '<p class="error-message">Error al cargar configuraciones</p>';
     }
+}
+
+// Limpiar filtros de columna
+function clearColumnFilters() {
+    configFilters.amount = '';
+    configFilters.term = '';
+    loadConfigsTable();
 }
 
 // ============================================

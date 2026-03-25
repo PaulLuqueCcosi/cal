@@ -162,9 +162,15 @@
             <div id="tab-configs" class="tab-content">
                 <div class="config-header">
                     <h3>Configuración de Precios</h3>
-                    <select id="configs-product-filter" class="form-control" style="max-width: 300px;">
-                        <option value="">Todos los productos</option>
-                    </select>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <select id="configs-product-filter" class="form-control" style="max-width: 200px;">
+                            <option value="">Todos los productos</option>
+                        </select>
+                        <select id="configs-fee-filter" class="form-control" style="max-width: 200px;">
+                            <option value="">Todos los fees</option>
+                        </select>
+                        <button class="btn btn-small" onclick="loadConfigsTable()">🔄 Recargar</button>
+                    </div>
                 </div>
                 <div id="configs-table" class="data-table"></div>
             </div>
