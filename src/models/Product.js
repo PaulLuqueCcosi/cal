@@ -15,6 +15,22 @@ const products = [
         is_active: true,
         created_at: '2026-01-01',
         updated_at: '2026-03-01'
+    },
+    {
+        id: 'prod-003',
+        name: 'Préstamo Express',
+        description: 'Préstamo rápido en minutos',
+        is_active: true,
+        created_at: '2026-01-01',
+        updated_at: '2026-03-01'
+    },
+    {
+        id: 'prod-004',
+        name: 'Préstamo Estudiantil',
+        description: 'Financiamiento para estudiantes',
+        is_active: true,
+        created_at: '2026-01-01',
+        updated_at: '2026-03-01'
     }
 ];
 

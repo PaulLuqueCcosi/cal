@@ -34,7 +34,22 @@ const productFeeConfigs = [
     { id: 'config-011', product_id: 'prod-002', fee_code: 'INTEREST', calculation_type: 'PERCENTAGE', value: 5.0, is_active: true },
     
     // Adelanto de Nómina - Tech Fee $10 (todos)
-    { id: 'config-012', product_id: 'prod-002', fee_code: 'TECH_FEE', calculation_type: 'FIXED_AMOUNT', value: 10.0, is_active: true }
+    { id: 'config-012', product_id: 'prod-002', fee_code: 'TECH_FEE', calculation_type: 'FIXED_AMOUNT', value: 10.0, is_active: true },
+    
+    // Préstamo Express - Interés 20% (urgente, plazos muy cortos)
+    { id: 'config-013', product_id: 'prod-003', fee_code: 'INTEREST', calculation_type: 'PERCENTAGE', value: 20.0, is_active: true },
+    
+    // Préstamo Express - Tech Fee $25 (todos)
+    { id: 'config-014', product_id: 'prod-003', fee_code: 'TECH_FEE', calculation_type: 'FIXED_AMOUNT', value: 25.0, is_active: true },
+    
+    // Préstamo Estudiantil - Interés 8% (preferencial para estudiantes)
+    { id: 'config-015', product_id: 'prod-004', fee_code: 'INTEREST', calculation_type: 'PERCENTAGE', value: 8.0, is_active: true },
+    
+    // Préstamo Estudiantil - Tech Fee $20 (todos)
+    { id: 'config-016', product_id: 'prod-004', fee_code: 'TECH_FEE', calculation_type: 'FIXED_AMOUNT', value: 20.0, is_active: true },
+    
+    // Préstamo Estudiantil - Seguro 0.3% (montos >= 2000)
+    { id: 'config-017', product_id: 'prod-004', fee_code: 'INSURANCE', calculation_type: 'PERCENTAGE', value: 0.3, is_active: true }
 ];
 
 // TABLA INTERMEDIA: product_fee_config_amounts (Relación Config → Montos)
@@ -90,9 +105,31 @@ const productFeeConfigAmounts = [
     { config_id: 'config-011', amount_id: 'amt-008' },
     { config_id: 'config-011', amount_id: 'amt-009' },
     { config_id: 'config-011', amount_id: 'amt-010' },
-    { config_id: 'config-011', amount_id: 'amt-011' }
+    { config_id: 'config-011', amount_id: 'amt-011' },
     
     // config-012: Tech Fee aplica a TODOS (no tiene registros = todos)
+    
+    // config-013: Interés 20% aplica a todos los montos de Express
+    { config_id: 'config-013', amount_id: 'amt-012' },
+    { config_id: 'config-013', amount_id: 'amt-013' },
+    { config_id: 'config-013', amount_id: 'amt-014' },
+    { config_id: 'config-013', amount_id: 'amt-015' },
+    
+    // config-014: Tech Fee aplica a TODOS (no tiene registros = todos)
+    
+    // config-015: Interés 8% aplica a todos los montos de Estudiantil
+    { config_id: 'config-015', amount_id: 'amt-016' },
+    { config_id: 'config-015', amount_id: 'amt-017' },
+    { config_id: 'config-015', amount_id: 'amt-018' },
+    { config_id: 'config-015', amount_id: 'amt-019' },
+    { config_id: 'config-015', amount_id: 'amt-020' },
+    
+    // config-016: Tech Fee aplica a TODOS (no tiene registros = todos)
+    
+    // config-017: Seguro aplica a $2000, $3000, $5000
+    { config_id: 'config-017', amount_id: 'amt-018' },
+    { config_id: 'config-017', amount_id: 'amt-019' },
+    { config_id: 'config-017', amount_id: 'amt-020' }
 ];
 
 // TABLA INTERMEDIA: product_fee_config_terms (Relación Config → Plazos)
@@ -129,9 +166,25 @@ const productFeeConfigTerms = [
     { config_id: 'config-010', term_id: 'term-007' },
     
     // config-011: Interés 5% aplica a 30 días
-    { config_id: 'config-011', term_id: 'term-008' }
+    { config_id: 'config-011', term_id: 'term-008' },
     
     // config-012: Tech Fee aplica a TODOS (no tiene registros = todos)
+    
+    // config-013: Interés 20% aplica a todos los plazos de Express
+    { config_id: 'config-013', term_id: 'term-009' },
+    { config_id: 'config-013', term_id: 'term-010' },
+    { config_id: 'config-013', term_id: 'term-011' },
+    
+    // config-014: Tech Fee aplica a TODOS (no tiene registros = todos)
+    
+    // config-015: Interés 8% aplica a todos los plazos de Estudiantil
+    { config_id: 'config-015', term_id: 'term-012' },
+    { config_id: 'config-015', term_id: 'term-013' },
+    { config_id: 'config-015', term_id: 'term-014' },
+    { config_id: 'config-015', term_id: 'term-015' },
+    
+    // config-016: Tech Fee aplica a TODOS (no tiene registros = todos)
+    // config-017: Seguro aplica a TODOS (no tiene registros = todos)
 ];
 
 class ProductFeeConfig {

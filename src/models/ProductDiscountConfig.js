@@ -90,6 +90,61 @@ const configs = [
         value: 20.0, // 20% de descuento (más agresivo)
         is_first_loan_only: true,
         is_active: true
+    },
+    
+    // 9. Préstamo Express - Descuento urgente (primer préstamo)
+    {
+        id: uuidv4(),
+        product_id: 'prod-003',
+        discount_code: 'FIRST_LOAN_DISCOUNT',
+        calculation_type: 'PERCENTAGE',
+        value: 10.0, // 10% de descuento
+        is_first_loan_only: true,
+        is_active: true
+    },
+    
+    // 10. Préstamo Express - Descuento rápido (todos)
+    {
+        id: uuidv4(),
+        product_id: 'prod-003',
+        discount_code: 'QUICK_LOAN_DISCOUNT',
+        calculation_type: 'FIXED_AMOUNT',
+        value: 15.0, // $15 fijos
+        is_first_loan_only: false,
+        is_active: true
+    },
+    
+    // 11. Préstamo Estudiantil - Primer préstamo (muy generoso)
+    {
+        id: uuidv4(),
+        product_id: 'prod-004',
+        discount_code: 'FIRST_LOAN_DISCOUNT',
+        calculation_type: 'PERCENTAGE',
+        value: 25.0, // 25% de descuento
+        is_first_loan_only: true,
+        is_active: true
+    },
+    
+    // 12. Préstamo Estudiantil - Descuento por buen estudiante
+    {
+        id: uuidv4(),
+        product_id: 'prod-004',
+        discount_code: 'LOYALTY_DISCOUNT',
+        calculation_type: 'PERCENTAGE',
+        value: 7.0, // 7% de descuento
+        is_first_loan_only: false,
+        is_active: true
+    },
+    
+    // 13. Préstamo Estudiantil - Descuento plazo largo
+    {
+        id: uuidv4(),
+        product_id: 'prod-004',
+        discount_code: 'LONG_TERM_DISCOUNT',
+        calculation_type: 'FIXED_AMOUNT',
+        value: 30.0, // $30 fijos
+        is_first_loan_only: false,
+        is_active: true
     }
 ];
 
@@ -122,7 +177,19 @@ const configAmounts = [
     { id: uuidv4(), config_id: configs[6].id, amount_id: 'amt-003' },
     { id: uuidv4(), config_id: configs[6].id, amount_id: 'amt-004' },
     
-    // 8. Adelanto de Nómina - Todos los montos
+    // 8. Adelanto de Nómina - FIRST_LOAN_DISCOUNT - Todos los montos (sin registros = todos)
+    
+    // 9. Préstamo Express - FIRST_LOAN_DISCOUNT - Todos los montos (sin registros = todos)
+    
+    // 10. Préstamo Express - QUICK_LOAN_DISCOUNT - Todos los montos (sin registros = todos)
+    
+    // 11. Préstamo Estudiantil - FIRST_LOAN_DISCOUNT - Todos los montos (sin registros = todos)
+    
+    // 12. Préstamo Estudiantil - LOYALTY_DISCOUNT - Todos los montos (sin registros = todos)
+    
+    // 13. Préstamo Estudiantil - LONG_TERM_DISCOUNT - Solo montos altos (3000, 5000)
+    { id: uuidv4(), config_id: configs[12].id, amount_id: 'amt-019' },
+    { id: uuidv4(), config_id: configs[12].id, amount_id: 'amt-020' }
 ];
 
 const configTerms = [
@@ -146,7 +213,21 @@ const configTerms = [
     { id: uuidv4(), config_id: configs[6].id, term_id: 'term-002' },
     { id: uuidv4(), config_id: configs[6].id, term_id: 'term-003' },
     
-    // 8. Adelanto de Nómina - Todos los plazos
+    // 8. Adelanto de Nómina - FIRST_LOAN_DISCOUNT - Todos los plazos (sin registros = todos)
+    
+    // 9. Préstamo Express - FIRST_LOAN_DISCOUNT - Todos los plazos (sin registros = todos)
+    
+    // 10. Préstamo Express - QUICK_LOAN_DISCOUNT - Solo 3 y 7 días
+    { id: uuidv4(), config_id: configs[9].id, term_id: 'term-009' },
+    { id: uuidv4(), config_id: configs[9].id, term_id: 'term-010' },
+    
+    // 11. Préstamo Estudiantil - FIRST_LOAN_DISCOUNT - Todos los plazos (sin registros = todos)
+    
+    // 12. Préstamo Estudiantil - LOYALTY_DISCOUNT - Todos los plazos (sin registros = todos)
+    
+    // 13. Préstamo Estudiantil - LONG_TERM_DISCOUNT - Solo plazos largos (90 y 180 días)
+    { id: uuidv4(), config_id: configs[12].id, term_id: 'term-014' },
+    { id: uuidv4(), config_id: configs[12].id, term_id: 'term-015' }
 ];
 
 class ProductDiscountConfig {

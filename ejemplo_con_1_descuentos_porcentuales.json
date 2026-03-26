@@ -1,0 +1,86 @@
+{
+    "product": {
+        "id": "prod-001",
+        "name": "Préstamo Personal"
+    },
+    "principal": 100,
+    "term_days": 15,
+    "is_first_loan": false,
+    "fees": {
+        "INTEREST": {
+            "name": "Interés",
+            "type": "INTEREST",
+            "original_amount": 15,
+            "discount_history": [
+                {
+                    "code": "LOYALTY_DISCOUNT",
+                    "name": "Descuento por Lealtad",
+                    "type": "PERCENTAGE",
+                    "value": 5,
+                    "amount_before": 15,
+                    "discount_amount": 0.75,
+                    "amount_after": 14.25,
+                    "order": 1
+                }
+            ],
+            "config": {
+                "calculation_type": "PERCENTAGE",
+                "value": 15
+            },
+            "discount_amount": 0.75,
+            "final_amount": 14.25
+        },
+        "TECH_FEE": {
+            "name": "Comisión Tecnológica",
+            "type": "SERVICE",
+            "original_amount": 15,
+            "discount_history": [
+                {
+                    "code": "LOYALTY_DISCOUNT",
+                    "name": "Descuento por Lealtad",
+                    "type": "PERCENTAGE",
+                    "value": 5,
+                    "amount_before": 15,
+                    "discount_amount": 0.75,
+                    "amount_after": 14.25,
+                    "order": 1
+                }
+            ],
+            "config": {
+                "calculation_type": "FIXED_AMOUNT",
+                "value": 15
+            },
+            "discount_amount": 0.75,
+            "final_amount": 14.25
+        }
+    },
+    "discounts": {
+        "LOYALTY_DISCOUNT": {
+            "name": "Descuento por Lealtad",
+            "type": "LOYALTY",
+            "calculation_type": "PERCENTAGE",
+            "value": 5,
+            "is_first_loan_only": false,
+            "order": 1,
+            "total_discount_amount": 1.5
+        }
+    },
+    "summary": {
+        "total_fees_original": 30,
+        "total_percentage_discounts": 1.5,
+        "total_fees_with_percentage_discounts": 28.5,
+        "total_fixed_discounts": 0,
+        "total_fees_with_fixed_discounts": 28.5,
+        "total_discounts": 1.5,
+        "total_fees_result": 28.5,
+        "total_igv_from_total_fees_result": 5.13,
+        "total_to_pay": 133.63
+    },
+    "schedule": [
+        {
+            "installment_no": 1,
+            "due_date": "2026-04-10",
+            "amount": 133.63
+        }
+    ]
+}
