@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node src/app.js",
     "dev": "nodemon src/app.js",
-    "generate-pool": "node src/scripts/generateTestPool.js"
+    "generate-pool": "node src/scripts/generateTestPool.js",
+    "vercel-dev": "vercel dev",
+    "deploy": "vercel --prod"
   },
   "keywords": [
     "fintech",

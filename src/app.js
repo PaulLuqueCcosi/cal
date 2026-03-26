@@ -46,20 +46,22 @@ app.use((err, req, res, next) => {
     res.status(500).json({ error: 'Error interno del servidor' });
 });
 
-// Start server
-app.listen(PORT, () => {
-    console.log(`\n🚀 Calculadora de Préstamos corriendo en http://localhost:${PORT}\n`);
-    console.log('📊 Endpoints disponibles:');
-    console.log('   GET  /api/products');
-    console.log('   GET  /api/products/:productId');
-    console.log('   GET  /api/products/:productId/options');
-    console.log('   POST /api/simulate');
-    console.log('\n🔧 Endpoints de configuración:');
-    console.log('   GET  /api/config/products');
-    console.log('   GET  /api/config/amounts');
-    console.log('   GET  /api/config/terms');
-    console.log('   GET  /api/config/fees');
-    console.log('   GET  /api/config/fee-configs\n');
-});
+// Start server (solo en desarrollo local)
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`\n🚀 Calculadora de Préstamos corriendo en http://localhost:${PORT}\n`);
+        console.log('📊 Endpoints disponibles:');
+        console.log('   GET  /api/products');
+        console.log('   GET  /api/products/:productId');
+        console.log('   GET  /api/products/:productId/options');
+        console.log('   POST /api/simulate');
+        console.log('\n🔧 Endpoints de configuración:');
+        console.log('   GET  /api/config/products');
+        console.log('   GET  /api/config/amounts');
+        console.log('   GET  /api/config/terms');
+        console.log('   GET  /api/config/fees');
+        console.log('   GET  /api/config/fee-configs\n');
+    });
+}
 
 module.exports = app;

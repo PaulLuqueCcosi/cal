@@ -1,0 +1,8 @@
+node_modules
+.git
+.vscode
+*.md
+test-results
+simulation-pool
+.env.local
+.env.development
