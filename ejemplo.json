@@ -1,0 +1,124 @@
+{
+    "product": {
+        "id": "prod-001",
+        "name": "Préstamo Personal"
+    },
+    "principal": 100,
+    "term_days": 7,
+    "is_first_loan": true,
+    "fees": {
+        "INTEREST": {
+            "name": "Interés",
+            "type": "INTEREST",
+            "original_amount": 15,
+            "discount_amount": 2.89,
+            "final_amount": 12.11,
+            "discount_history": [
+                {
+                    "code": "FIRST_LOAN_DISCOUNT",
+                    "name": "Descuento Primer Préstamo",
+                    "type": "PERCENTAGE",
+                    "value": 15,
+                    "amount_before": 15,
+                    "discount_amount": 2.25,
+                    "amount_after": 12.75,
+                    "order": 1
+                },
+                {
+                    "code": "LOYALTY_DISCOUNT",
+                    "name": "Descuento por Lealtad",
+                    "type": "PERCENTAGE",
+                    "value": 5,
+                    "amount_before": 12.75,
+                    "discount_amount": 0.64,
+                    "amount_after": 12.11,
+                    "order": 2
+                }
+            ],
+            "config": {
+                "calculation_type": "PERCENTAGE",
+                "value": 15
+            }
+        },
+        "TECH_FEE": {
+            "name": "Comisión Tecnológica",
+            "type": "SERVICE",
+            "original_amount": 15,
+            "discount_amount": 2.89,
+            "final_amount": 12.11,
+            "discount_history": [
+                {
+                    "code": "FIRST_LOAN_DISCOUNT",
+                    "name": "Descuento Primer Préstamo",
+                    "type": "PERCENTAGE",
+                    "value": 15,
+                    "amount_before": 15,
+                    "discount_amount": 2.25,
+                    "amount_after": 12.75,
+                    "order": 1
+                },
+                {
+                    "code": "LOYALTY_DISCOUNT",
+                    "name": "Descuento por Lealtad",
+                    "type": "PERCENTAGE",
+                    "value": 5,
+                    "amount_before": 12.75,
+                    "discount_amount": 0.64,
+                    "amount_after": 12.11,
+                    "order": 2
+                }
+            ],
+            "config": {
+                "calculation_type": "FIXED_AMOUNT",
+                "value": 15
+            }
+        }
+    },
+    "discounts": {
+        "FIRST_LOAN_DISCOUNT": {
+            "name": "Descuento Primer Préstamo",
+            "type": "FIRST_LOAN",
+            "calculation_type": "PERCENTAGE",
+            "value": 15,
+            "total_discount_amount": 4.5,
+            "is_first_loan_only": true,
+            "order": 1
+        },
+        "LOYALTY_DISCOUNT": {
+            "name": "Descuento por Lealtad",
+            "type": "LOYALTY",
+            "calculation_type": "PERCENTAGE",
+            "value": 5,
+            "total_discount_amount": 1.28,
+            "is_first_loan_only": false,
+            "order": 2
+        },
+        "QUICK_LOAN_DISCOUNT": {
+            "name": "Descuento Préstamo Rápido",
+            "type": "PROMOTIONAL",
+            "calculation_type": "FIXED_AMOUNT",
+            "value": 20,
+            "total_discount_amount": 20,
+            "is_first_loan_only": false,
+            "order": 3
+        }
+    },
+    "summary": {
+        "total_fees_original": 30,
+        "total_percentage_discounts": 5.77,
+        "total_fees_with_percentage_discounts": 24.23,
+        "total_fixed_discounts": 20,
+        "total_fees_with_fixed_discounts": 4.23,
+        "total_discounts": 25.77,
+        "total_fees_result": 4.23,
+        "total_igv_from_total_fees_result": 0.76,
+        "total_to_pay": 104.99
+    },
+    "schedule": [
+        {
+            "installment_no": 1,
+            "due_date": "2026-04-02",
+            "amount": 104.99
+        }
+    ]
+}

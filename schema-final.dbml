@@ -63,11 +63,10 @@ Table fee_definitions {
   code varchar [pk, note: 'Ej: INTEREST, TECH_FEE, NOTARY_FEE']
   name varchar [not null, note: 'Nombre para mostrar al cliente']
   type fee_category [not null]
-  is_taxable boolean [default: true, note: 'Si aplica IVA/IGV']
   description text
   created_at timestamp [default: `now()`]
   
-  Note: 'Diccionario universal de conceptos de cobro. Define QUÉ se puede cobrar.'
+  Note: 'Diccionario universal de conceptos de cobro. Define QUÉ se puede cobrar. Todos los fees son gravables con IVA.'
 }
 
 // --- 4. CONFIGURACIÓN DE PRECIOS (EL MOTOR) ---

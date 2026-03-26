@@ -152,18 +152,22 @@ function displayResults(result) {
     // Ocultar placeholder, mostrar resultados
     document.getElementById('results-placeholder').style.display = 'none';
     document.getElementById('results-content').style.display = 'block';
-    
+
     // Datos principales
     document.getElementById('result-principal').textContent = formatCurrency(result.principal);
     document.getElementById('result-total').textContent = formatCurrency(result.summary.total_to_pay);
     document.getElementById('result-term').textContent = `${result.term_days} días`;
     document.getElementById('result-date').textContent = formatDate(result.schedule[0].due_date);
-    
+
     // Desglose de fees
     const feesContainer = document.getElementById('fees-breakdown');
     feesContainer.innerHTML = '';
-    
+
     Object.entries(result.fees).forEach(([code, fee]) => {
+        // Filtrar solo descuentos porcentuales para el historial del fee
+        const percentageDiscounts = fee.discount_history ?
+            fee.discount_history.filter(d => d.type === 'PERCENTAGE') : [];
+
         const feeItem = document.createElement('div');
         feeItem.className = 'fee-item';
         feeItem.innerHTML = `
@@ -172,104 +176,145 @@ function displayResults(result) {
                     <span class="fee-name">${fee.name}</span>
                     <span class="fee-badge ${fee.type.toLowerCase()}">${fee.type}</span>
                 </div>
-                <div class="fee-total">${formatCurrency(fee.total)}</div>
+                <div class="fee-total">${formatCurrency(fee.final_amount)}</div>
             </div>
             <div class="fee-details">
                 <div class="fee-detail">
                     <span>Monto original:</span>
                     <strong>${formatCurrency(fee.original_amount)}</strong>
                 </div>
-                ${fee.discount_amount > 0 ? `
-                    <div class="fee-detail" style="color: #10b981;">
-                        <span>Descuento aplicado:</span>
-                        <strong>-${formatCurrency(fee.discount_amount)}</strong>
+                ${percentageDiscounts.length > 0 ? `
+                    <div class="fee-detail" style="color: #10b981; border-top: 1px solid #e5e7eb; padding-top: 8px; margin-top: 8px;">
+                        <span style="font-weight: 600;">📊 Descuentos porcentuales aplicados:</span>
                     </div>
-                    <div class="fee-detail">
-                        <span>Después de descuento:</span>
-                        <strong>${formatCurrency(fee.final_amount)}</strong>
-                    </div>
-                ` : ''}
-                ${fee.is_taxable ? `
-                    <div class="fee-detail">
-                        <span>IVA (18%):</span>
-                        <strong>${formatCurrency(fee.vat)}</strong>
+                    ${percentageDiscounts.map((disc) => `
+                        <div class="fee-detail" style="padding-left: 10px; font-size: 13px;">
+                            <span>${disc.order}. ${disc.name} (${disc.value}%):</span>
+                            <strong style="color: #10b981;">-${formatCurrency(disc.discount_amount)}</strong>
+                        </div>
+                        <div class="fee-detail" style="font-size: 12px; color: #6b7280; padding-left: 20px;">
+                            <span>${formatCurrency(disc.amount_before)} → ${formatCurrency(disc.amount_after)}</span>
+                        </div>
+                    `).join('')}
+                    <div class="fee-detail" style="border-top: 1px solid #10b981; padding-top: 8px; margin-top: 8px; background: #ecfdf5; padding: 10px; border-radius: 4px;">
+                        <span style="font-weight: 600;">Fee después de descuentos %:</span>
+                        <strong style="color: #059669; font-size: 16px;">${formatCurrency(fee.final_amount)}</strong>
                     </div>
                 ` : `
-                    <div class="fee-detail" style="color: #999;">
-                        <span>Sin IVA</span>
+                    <div class="fee-detail" style="background: #f8f9fa; padding: 10px; border-radius: 4px; margin-top: 8px;">
+                        <span style="font-weight: 600;">Fee (sin descuentos):</span>
+                        <strong>${formatCurrency(fee.final_amount)}</strong>
                     </div>
                 `}
-                <div class="fee-detail">
-                    <span>Configuración:</span>
-                    <strong>${fee.config.calculation_type === 'PERCENTAGE' ? fee.config.value + '%' : formatCurrency(fee.config.value)}</strong>
+                <div class="fee-detail" style="font-size: 12px; color: #6b7280; margin-top: 8px;">
+                    <span>Configuración: ${fee.config.calculation_type === 'PERCENTAGE' ? fee.config.value + '% del monto' : formatCurrency(fee.config.value) + ' fijo'}</span>
                 </div>
             </div>
         `;
         feesContainer.appendChild(feeItem);
     });
-    
-    // Desglose de descuentos (si hay)
-    if (result.discounts && Object.keys(result.discounts).length > 0) {
+
+    // Resumen de descuentos y cálculo final
+    if (result.discount_history && result.discount_history.length > 0) {
         const discountsTitle = document.createElement('h3');
-        discountsTitle.textContent = 'Descuentos Aplicados';
-        discountsTitle.style.marginTop = '20px';
+        discountsTitle.textContent = '🎁 Aplicación de Descuentos y Cálculo Final';
+        discountsTitle.style.marginTop = '24px';
+        discountsTitle.style.marginBottom = '12px';
         feesContainer.appendChild(discountsTitle);
-        
-        Object.entries(result.discounts).forEach(([code, discount]) => {
-            const discountItem = document.createElement('div');
-            discountItem.className = 'fee-item';
-            discountItem.style.borderLeft = '4px solid #10b981';
-            discountItem.innerHTML = `
-                <div class="fee-header">
-                    <div>
-                        <span class="fee-name">${discount.name}</span>
-                        <span class="fee-badge" style="background: #10b981;">${discount.type}</span>
-                        ${discount.config.is_first_loan_only ? '<span class="fee-badge" style="background: #f59e0b;">Primer Préstamo</span>' : ''}
-                    </div>
-                    <div class="fee-total" style="color: #10b981;">-${formatCurrency(discount.amount)}</div>
+
+        const discountSummary = document.createElement('div');
+        discountSummary.className = 'fee-item';
+        discountSummary.style.borderLeft = '4px solid #10b981';
+        discountSummary.innerHTML = `
+            <div class="fee-details">
+                <div class="fee-detail" style="font-weight: 600; color: #10b981; font-size: 14px; margin-bottom: 10px;">
+                    <span>📋 Orden de aplicación de descuentos:</span>
                 </div>
-                <div class="fee-details">
-                    <div class="fee-detail">
-                        <span>Aplicado sobre:</span>
-                        <strong>Total de Intereses (${discount.config.calculation_type === 'PERCENTAGE' ? discount.config.value + '%' : formatCurrency(discount.config.value)})</strong>
+                ${result.discount_history.map((disc) => `
+                    <div class="fee-detail" style="padding-left: 10px;">
+                        <span>${disc.order}. ${disc.name}</span>
+                        <strong style="color: #10b981;">-${formatCurrency(disc.discount_amount)}</strong>
                     </div>
-                    <div class="fee-detail" style="color: #10b981; font-size: 12px;">
-                        <span>💡 El IVA se calcula después del descuento</span>
+                    <div class="fee-detail" style="font-size: 12px; color: #6b7280; padding-left: 20px; margin-bottom: 8px;">
+                        <span>${disc.type === 'PERCENTAGE' ? `${disc.value}% acumulativo sobre cada fee` : `$${disc.value} fijo sobre el total de fees`}</span>
+                    </div>
+                `).join('')}
+
+                <div style="border-top: 2px solid #e5e7eb; margin: 16px 0; padding-top: 16px;">
+                    <div class="fee-detail" style="background: #f8f9fa; padding: 10px; border-radius: 4px; margin-bottom: 8px;">
+                        <span>Total fees después de descuentos:</span>
+                        <strong style="font-size: 16px;">${formatCurrency(result.summary.total_fees_with_fixed_discounts)}</strong>
+                    </div>
+                    <div class="fee-detail" style="background: #fef3c7; padding: 10px; border-radius: 4px; margin-bottom: 8px;">
+                        <span>IVA (18% sobre fees finales):</span>
+                        <strong style="font-size: 16px;">+${formatCurrency(result.summary.total_igv_from_total_fees_result)}</strong>
                     </div>
                 </div>
-            `;
-            feesContainer.appendChild(discountItem);
-        });
+
+                <div class="fee-detail" style="border-top: 2px solid #10b981; padding-top: 12px; margin-top: 12px; font-weight: 600; font-size: 15px;">
+                    <span>💰 Total descontado:</span>
+                    <strong style="color: #10b981; font-size: 18px;">-${formatCurrency(result.summary.total_discounts)}</strong>
+                </div>
+
+                <div class="fee-detail" style="background: #ecfdf5; padding: 12px; border-radius: 6px; margin-top: 12px;">
+                    <div style="font-size: 13px; color: #059669; line-height: 1.8;">
+                        <div>💡 <strong>Paso 1:</strong> Descuentos porcentuales se aplican acumulativamente a cada fee</div>
+                        <div>💡 <strong>Paso 2:</strong> Descuentos fijos se aplican al total de fees (después de %)</div>
+                        <div>💡 <strong>Paso 3:</strong> IVA se calcula sobre el total final de fees</div>
+                    </div>
+                </div>
+            </div>
+        `;
+        feesContainer.appendChild(discountSummary);
     }
-    
-    // Resumen
+
+    // Resumen final
     const summaryHTML = `
         <div class="summary-row">
-            <span>Subtotal Fees (Original)</span>
+            <span>Monto Solicitado</span>
+            <span>${formatCurrency(result.principal)}</span>
+        </div>
+        <div class="summary-row" style="border-top: 1px solid #e5e7eb; padding-top: 8px; margin-top: 8px;">
+            <span>Fees Originales</span>
             <span>${formatCurrency(result.summary.total_fees_original)}</span>
         </div>
-        ${result.summary.total_discounts > 0 ? `
-            <div class="summary-row" style="color: #10b981; font-weight: 600;">
-                <span>Descuentos sobre Fees</span>
-                <span>-${formatCurrency(result.summary.total_discounts)}</span>
-            </div>
-            <div class="summary-row">
-                <span>Fees después de descuento</span>
-                <span>${formatCurrency(result.summary.total_fees_after_discount)}</span>
+        ${result.summary.total_percentage_discounts > 0 ? `
+            <div class="summary-row" style="color: #10b981; font-size: 14px;">
+                <span>Descuentos Porcentuales</span>
+                <span>-${formatCurrency(result.summary.total_percentage_discounts)}</span>
             </div>
         ` : ''}
-        <div class="summary-row">
+        ${result.summary.total_fixed_discounts > 0 ? `
+            <div class="summary-row" style="color: #10b981; font-size: 14px;">
+                <span>Descuentos Fijos</span>
+                <span>-${formatCurrency(result.summary.total_fixed_discounts)}</span>
+            </div>
+        ` : ''}
+        ${result.summary.total_discounts > 0 ? `
+            <div class="summary-row" style="font-weight: 600;">
+                <span>Fees después de Descuentos</span>
+                <span>${formatCurrency(result.summary.total_fees_with_fixed_discounts)}</span>
+            </div>
+        ` : ''}
+        <div class="summary-row" style="background: #f8f9fa; padding: 10px; border-radius: 4px; margin: 8px 0;">
             <span>IVA (18% sobre fees finales)</span>
-            <span>${formatCurrency(result.summary.total_vat)}</span>
+            <span>${formatCurrency(result.summary.total_igv_from_total_fees_result)}</span>
         </div>
-        <div class="summary-row total">
+        <div class="summary-row total" style="border-top: 2px solid #667eea; padding-top: 12px; margin-top: 12px; font-size: 18px;">
             <span>Total a Pagar</span>
             <span>${formatCurrency(result.summary.total_to_pay)}</span>
         </div>
+        ${result.summary.total_discounts > 0 ? `
+            <div class="summary-row" style="background: #ecfdf5; padding: 10px; border-radius: 6px; margin-top: 10px; color: #059669; font-size: 13px;">
+                <span>🎉 Ahorro total (descuentos + IVA ahorrado):</span>
+                <strong>${formatCurrency(result.summary.total_discounts + (result.summary.total_discounts * 0.18))}</strong>
+            </div>
+        ` : ''}
     `;
-    
+
     document.querySelector('.summary-table').innerHTML = summaryHTML;
 }
+
 
 // ============================================
 // CONFIGURACIÓN
@@ -530,7 +575,7 @@ async function loadFeesTable() {
                         <th>Código</th>
                         <th>Nombre</th>
                         <th>Tipo</th>
-                        <th>¿Lleva IVA?</th>
+                        <th>Descripción</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -539,10 +584,17 @@ async function loadFeesTable() {
                             <td><code>${f.code}</code></td>
                             <td><strong>${f.name}</strong></td>
                             <td><span class="fee-badge ${f.type.toLowerCase()}">${f.type}</span></td>
-                            <td>${f.is_taxable ? '✅ Sí' : '❌ No'}</td>
+                            <td>${f.description || '-'}</td>
                         </tr>
                     `).join('')}
                 </tbody>
+                <tfoot>
+                    <tr style="background: #f8f9fa;">
+                        <td colspan="4" style="padding: 10px; text-align: center; color: #6b7280; font-size: 13px;">
+                            ℹ️ Todos los fees son gravables con IVA del 18% (se calcula al final)
+                        </td>
+                    </tr>
+                </tfoot>
             </table>
         `;
         

@@ -42,7 +42,7 @@ class LoanCalculator {
             throw new Error('No hay configuración de fees para este monto y plazo');
         }
 
-        // 5. Calcular cada fee (SIN IVA todavía)
+        // 5. Calcular cada fee (SIN IVA, todos los fees son gravables)
         let totalFeesNet = 0;
         const feesBreakdown = {};
 
@@ -52,16 +52,13 @@ class LoanCalculator {
             // Calcular monto base del fee
             const originalAmount = this._calculateFeeAmount(config, amount);
 
-            // Guardar desglose (sin IVA aún)
+            // Guardar desglose (sin IVA, se calculará al final)
             feesBreakdown[config.fee_code] = {
                 name: feeDefinition.name,
                 type: feeDefinition.type,
                 original_amount: Number(originalAmount.toFixed(2)),
-                discount_amount: 0, // Se calculará después
-                final_amount: Number(originalAmount.toFixed(2)), // Se ajustará después
-                is_taxable: feeDefinition.is_taxable,
-                vat: 0, // Se calculará después del descuento
-                total: Number(originalAmount.toFixed(2)), // Se ajustará después
+                current_amount: Number(originalAmount.toFixed(2)), // Se irá actualizando
+                discount_history: [], // Historial de descuentos aplicados
                 config: {
                     calculation_type: config.calculation_type,
                     value: config.value
@@ -79,62 +76,132 @@ class LoanCalculator {
             isFirstLoan
         );
 
-        // 7. Calcular descuentos (SE APLICAN SOBRE LOS FEES)
-        let totalDiscounts = 0;
+        // 7. Separar descuentos porcentuales y fijos
+        const percentageDiscounts = applicableDiscounts.filter(d => d.calculation_type === 'PERCENTAGE');
+        const fixedDiscounts = applicableDiscounts.filter(d => d.calculation_type === 'FIXED_AMOUNT');
+
+        // 8. Aplicar descuentos porcentuales ACUMULATIVAMENTE a cada fee
         const discountsBreakdown = {};
+        const globalDiscountHistory = [];
 
-        applicableDiscounts.forEach(config => {
+        percentageDiscounts.forEach((config, index) => {
             const discountDefinition = DiscountDefinition.getByCode(config.discount_code);
-            
-            // El descuento se calcula sobre el total de fees (sin IVA)
-            const discountAmount = this._calculateDiscountAmount(config, totalFeesNet);
+            let totalDiscountedThisRound = 0;
 
-            // Guardar desglose
+            // Aplicar este descuento a cada fee
+            Object.keys(feesBreakdown).forEach(feeCode => {
+                const fee = feesBreakdown[feeCode];
+                const discountAmount = fee.current_amount * (config.value / 100);
+                const amountBefore = fee.current_amount;
+                fee.current_amount -= discountAmount;
+
+                // Agregar al historial del fee
+                fee.discount_history.push({
+                    code: config.discount_code,
+                    name: discountDefinition.name,
+                    type: 'PERCENTAGE',
+                    value: config.value,
+                    amount_before: Number(amountBefore.toFixed(2)),
+                    discount_amount: Number(discountAmount.toFixed(2)),
+                    amount_after: Number(fee.current_amount.toFixed(2)),
+                    order: index + 1
+                });
+
+                totalDiscountedThisRound += discountAmount;
+            });
+
+            // Guardar en desglose global
             discountsBreakdown[config.discount_code] = {
                 name: discountDefinition.name,
                 type: discountDefinition.type,
-                amount: Number(discountAmount.toFixed(2)),
-                applied_to: 'fees',
-                config: {
-                    calculation_type: config.calculation_type,
-                    value: config.value,
-                    is_first_loan_only: config.is_first_loan_only
-                }
+                calculation_type: 'PERCENTAGE',
+                value: config.value,
+                amount: Number(totalDiscountedThisRound.toFixed(2)),
+                is_first_loan_only: config.is_first_loan_only,
+                order: index + 1
             };
 
-            totalDiscounts += discountAmount;
+            // Agregar al historial global
+            globalDiscountHistory.push({
+                code: config.discount_code,
+                name: discountDefinition.name,
+                type: 'PERCENTAGE',
+                value: config.value,
+                discount_amount: Number(totalDiscountedThisRound.toFixed(2)),
+                order: index + 1
+            });
         });
 
-        // 8. Aplicar descuentos proporcionalmente a cada fee y calcular IVA
-        const feesAfterDiscount = totalFeesNet - totalDiscounts;
-        let totalVat = 0;
-        let totalFeesWithVat = 0;
+        // 9. Sumar todos los fees después de descuentos porcentuales
+        let totalFeesAfterPercentageDiscounts = 0;
+        Object.keys(feesBreakdown).forEach(feeCode => {
+            totalFeesAfterPercentageDiscounts += feesBreakdown[feeCode].current_amount;
+        });
 
+        // 10. Aplicar descuentos fijos al TOTAL de fees
+        let totalFixedDiscounts = 0;
+        fixedDiscounts.forEach((config, index) => {
+            const discountDefinition = DiscountDefinition.getByCode(config.discount_code);
+            const discountAmount = config.value;
+            
+            totalFixedDiscounts += discountAmount;
+
+            // Guardar en desglose global
+            discountsBreakdown[config.discount_code] = {
+                name: discountDefinition.name,
+                type: discountDefinition.type,
+                calculation_type: 'FIXED_AMOUNT',
+                value: config.value,
+                amount: Number(discountAmount.toFixed(2)),
+                is_first_loan_only: config.is_first_loan_only,
+                order: percentageDiscounts.length + index + 1
+            };
+
+            // Agregar al historial global
+            globalDiscountHistory.push({
+                code: config.discount_code,
+                name: discountDefinition.name,
+                type: 'FIXED_AMOUNT',
+                value: config.value,
+                discount_amount: Number(discountAmount.toFixed(2)),
+                order: percentageDiscounts.length + index + 1
+            });
+        });
+
+        // 11. Calcular fees finales después de todos los descuentos
+        const totalFeesAfterAllDiscounts = Math.max(0, totalFeesAfterPercentageDiscounts - totalFixedDiscounts);
+        const totalDiscounts = totalFeesNet - totalFeesAfterAllDiscounts;
+
+        // 12. Calcular IVA sobre el total final de fees (después de todos los descuentos)
+        const totalVat = totalFeesAfterAllDiscounts * VAT_RATE;
+
+        // 13. Calcular valores finales de cada fee
         Object.keys(feesBreakdown).forEach(feeCode => {
             const fee = feesBreakdown[feeCode];
             
-            // Calcular descuento proporcional para este fee
-            const discountProportion = totalDiscounts > 0 ? (fee.original_amount / totalFeesNet) : 0;
-            const feeDiscount = totalDiscounts * discountProportion;
+            // final_amount = después de descuentos porcentuales (current_amount)
+            const finalAmount = fee.current_amount;
             
-            // Monto final del fee después del descuento
-            const finalAmount = fee.original_amount - feeDiscount;
-            
-            // Calcular IVA sobre el monto final (después del descuento)
-            const vat = fee.is_taxable ? finalAmount * VAT_RATE : 0;
-            
-            // Actualizar el fee con los valores finales
-            fee.discount_amount = Number(feeDiscount.toFixed(2));
+            // discount_amount = total descontado por descuentos porcentuales
+            const totalFeeDiscount = fee.original_amount - finalAmount;
+
+            // Asignar valores finales (simplificado)
+            fee.discount_amount = Number(totalFeeDiscount.toFixed(2));
             fee.final_amount = Number(finalAmount.toFixed(2));
-            fee.vat = Number(vat.toFixed(2));
-            fee.total = Number((finalAmount + vat).toFixed(2));
             
-            totalVat += vat;
-            totalFeesWithVat += (finalAmount + vat);
+            // Eliminar current_amount, vat y total (no se necesitan en la respuesta)
+            delete fee.current_amount;
         });
 
-        // 9. Calcular total final
-        const totalToPay = amount + feesAfterDiscount + totalVat;
+        // 14. Actualizar discountsBreakdown para usar total_discount_amount
+        Object.keys(discountsBreakdown).forEach(discountCode => {
+            const discount = discountsBreakdown[discountCode];
+            discount.total_discount_amount = discount.amount;
+            delete discount.amount;
+        });
+
+        // 15. Calcular total final
+        const totalToPay = amount + totalFeesAfterAllDiscounts + totalVat;
 
         return {
             product: {
@@ -148,9 +215,13 @@ class LoanCalculator {
             discounts: discountsBreakdown,
             summary: {
                 total_fees_original: Number(totalFeesNet.toFixed(2)),
+                total_percentage_discounts: Number((totalFeesNet - totalFeesAfterPercentageDiscounts).toFixed(2)),
+                total_fees_with_percentage_discounts: Number(totalFeesAfterPercentageDiscounts.toFixed(2)),
+                total_fixed_discounts: Number(totalFixedDiscounts.toFixed(2)),
+                total_fees_with_fixed_discounts: Number(totalFeesAfterAllDiscounts.toFixed(2)),
                 total_discounts: Number(totalDiscounts.toFixed(2)),
-                total_fees_after_discount: Number(feesAfterDiscount.toFixed(2)),
-                total_vat: Number(totalVat.toFixed(2)),
+                total_fees_result: Number(totalFeesAfterAllDiscounts.toFixed(2)),
+                total_igv_from_total_fees_result: Number(totalVat.toFixed(2)),
                 total_to_pay: Number(totalToPay.toFixed(2))
             },
             schedule: this._generateSchedule(totalToPay, term)
